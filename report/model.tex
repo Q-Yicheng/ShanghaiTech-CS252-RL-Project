@@ -1,0 +1,34 @@
+\section{\bi{A two-call handoff model}{允许两次调用的交接模型}}
+\bi{An episode is one incoming task. Its observed type $m\in\{A\text{-first},B\text{-first},\text{hard}\}$ is drawn independently with default probabilities $(.35,.35,.30)$. The state is $(h,j,\ell)$, with $h\in\{0,1,2\}$ calls used, visible progress $0\le j\le h$, and $\ell$ the last node or the empty symbol. The initial state is $(0,0,\varnothing)$. At any state the router can submit and terminate. For $h<2$ it may instead call an eligible node. A successful call increases $j$ by one, a failed call leaves it unchanged, and both increase $h$. At $h=2$ submission is compulsory. Calls consume bounded compute even if progress stalls.}
+{每轮到达一道题。可观测题型 $m$ 为 A 优先、B 优先或难题，默认独立按 $(.35,.35,.30)$ 抽取。状态 $(h,j,\ell)$ 记录已调用次数 $h\in\{0,1,2\}$、可见进度 $0\le j\le h$ 和上一次调用的节点 $\ell$，起点为 $(0,0,\varnothing)$。路由器随时可以提交并结束。当 $h<2$ 时也可以调用一个允许使用的节点。调用成功将 $j$ 加一，失败则保持原进度；两种结果都消耗一次调用。达到 $h=2$ 时必须提交，进度停滞也会产生计算费用。}
+
+\begin{table}[htbp]\centering\small
+\caption{\bi{Synthetic task parameters. The last three columns give the Bernoulli success probability on submission at progress $j$.}{模拟任务参数。最后三列为在进度 $j$ 提交时伯努利成功奖励的概率。}}
+\begin{tabular}{lcccccc}\toprule
+\bi{Task}{题型} & \bi{Draft / verify expert}{起草／验证专家} & $u_m$ & $p_{m,L}$ & $j=0$ & $j=1$ & $j=2$\\\midrule
+\bi{A-first}{A 优先}& A/B & .52 & .83 & .04 & .50 & .95\\
+\bi{B-first}{B 优先}& B/A & .52 & .83 & .04 & .50 & .95\\
+\bi{Hard}{难题}& A/B & .45 & .78 & .02 & .17 & .98\\\bottomrule
+\end{tabular}\end{table}
+
+\bi{Let $z\in[0,1]$ denote specialization strength. An expert matched to the current subtask advances with probability $u_m+0.44z$; the other advances with probability $u_m-0.37z$. The required skill changes when a draft is obtained ($j=1$). The generalist advances with the fixed $p_{m,L}$ in the table. The transfer itself buys no progress. Calls have zero immediate reward; submission samples the single terminal reward. A submission costs $1$ for every architecture, including an immediate submission. Small and large calls cost $.45$ and $.72$ respectively. A switch between consecutive small calls transfers one message at tariff $\lambda$. A first call or reuse of the same expert sends zero messages.}
+{以 $z\in[0,1]$ 表示专业化程度。当前子任务与专家技能匹配时，推进概率为 $u_m+0.44z$，不匹配时为 $u_m-0.37z$。草稿完成后（$j=1$）所需技能发生切换。大模型的推进概率为表中的固定值 $p_{m,L}$。交接本身不产生进展。调用的即时奖励为零，提交时才采样一次成功奖励。所有系统每次提交都花费 $1$，包括开局直接提交。大小模型每次调用分别花费 $.72$ 和 $.45$。连续两次调用不同的小模型会发送一条消息，费用为 $\lambda$；首次调用和同模型重试的消息数均为零。}
+
+\bi{All systems get the same information and at most two total calls per task. Each node may therefore make at most two calls and the network sends at most one message on any realized trajectory. The network can call A or B. The locked router can choose either expert after observing the type but must stay with its first choice. Two further controls have access only to A or only to B. The large system can stop or retry its single generalist. All policies share the same success and cost accounting. Compute is measured in synthetic units; the per-task limit is a call cap and expenditures can differ. Time, context transfer size and concurrent execution are outside this model.}
+{所有系统获得相同信息，每题总计最多调用两次；因此每个节点每题也最多调用两次，网络在每条实际轨迹上最多交接一次。网络可调用 A 或 B；锁定路由器也可在看到题型后选 A 或 B，但随后只能继续用同一个节点。另有两个系统分别只能使用 A 或 B。单大模型允许提前提交或在同一模型上重试。所有策略的奖励和成本按相同口径计量。计算量以模拟单位衡量；每题限制的是调用次数，各系统实际支出可以不同。模型不涉及墙钟延迟、可变消息长度或并行执行。}
+
+\paragraph{\bi{Measured quantities.}{指标。}}
+\bi{Let $Y$ be the binary submission outcome, $N$ the number of model calls, $B$ the handoffs and $C$ the compute plus the unit submission expense. We record $R=\mathbb E Y$, $C_\pi=\mathbb E C$, $B_\pi=\mathbb E B$, $D_\pi=C_\pi+\lambda B_\pi$, the ratio $R/D_\pi$ and $\Pr(Y=1\mid m=\mathrm{hard})$. Online training efficiency uses $\sum_kY_k/\sum_kD_k$. Offline evaluation integrates the deployed stochastic policy over the known simulator. It therefore excludes reward-sampling noise conditional on that policy.}
+{记 $Y$ 为提交成功指标，$N$ 为调用数，$B$ 为交接数，$C$ 为计算调用费与固定提交费之和。记录 $R=\mathbb E Y$、$C_\pi=\mathbb E C$、$B_\pi=\mathbb E B$、$D_\pi=C_\pi+\lambda B_\pi$、效率 $R/D_\pi$，以及 $\Pr(Y=1\mid m=\mathrm{hard})$。在线训练期间使用 $\sum_kY_k/\sum_kD_k$。对已训练策略则在已知模拟器中精确积分，消除了在该策略固定时由重复采样奖励引入的波动。}
+
+\begin{table}[htbp]\centering\small\caption{\bi{Symbols used throughout the study.}{全文主要记号。}}
+\begin{tabularx}{.94\linewidth}{@{}lX@{}}\toprule
+$K,H$ & \bi{Number of arriving tasks; decision horizon $H=3$ including submission. In the Bellman recursion the stage index is one plus the number of calls already used.}{到达任务数；含提交在内的决策时域 $H=3$。Bellman 递推中的阶段编号比已用调用次数大一。}\\
+$m,p_m,z$ & \bi{Observed task type, arrival probability and specialization strength.}{可见题型、到达概率和专业化程度。}\\
+$R_\pi,C_\pi,B_\pi$ & \bi{Expected reward, noncommunication expenditure and messages under policy $\pi$.}{策略 $\pi$ 的期望奖励、非通信支出与消息数。}\\
+$\lambda,D_\pi,\rho_\pi$ & \bi{Fee per message, total expected spend and reward per cost unit.}{消息单价、期望总支出、单位成本收益。}\\
+$q,\,q_k$ & \bi{Trial efficiency in the oracle; adaptive internal price in the learner.}{精确求解器试探的效率值；学习器的自适应内部定价。}\\
+$\alpha,R_H$ & \bi{Required and attained hard-task success probabilities.}{难题成功率的所需下限与实测值。}\\
+$\nu,\beta,\eta$ & \bi{Frozen feature width, exploration coefficient and policy step size (effective inverse temperature for COLD).}{冻结的特征置信宽度、探索系数与策略步长（在 COLD 中为有效逆温度）。}\\\bottomrule
+\end{tabularx}\end{table}
+\FloatBarrier

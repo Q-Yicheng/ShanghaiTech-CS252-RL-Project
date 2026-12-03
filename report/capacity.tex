@@ -1,0 +1,78 @@
+\section{\bi{How much communication does parity require?}{追平大模型究竟需要多少通信？}}\label{sec:bandwidth}
+\bi{A tariff answers what a message costs. An overloaded link can also refuse a message, even if sending it would be profitable. We now distinguish a mean allowance $b$ (messages per arriving task) from a pathwise inventory $n$ (the total messages available to a batch). This experiment addresses the course resource constraint directly. The small network still has two calls per task, at most one handoff per task and the same tariff on each handoff.}
+{单价决定发一条消息要付多少钱。链路拥堵时，即使一次交接有利可图，也可能没有发送名额。我们进一步区分两种通信资源：每道到达任务平均允许发送 $b$ 条消息，以及一批任务在任何轨迹上总共只有 $n$ 个发送名额。这个实验直接检验课程中的通信资源约束。每道题仍限两次调用、最多一次交接，每次交接仍按同一单价付费。}
+
+\subsection{\bi{Two operational definitions of parity}{两种可执行的追平标准}}
+\bi{Fix $z$, $\lambda$, and the distribution of arrivals. Optimize the single generalist for the long-run ratio and retain its performance vector $(R_L,D_L,R_{H,L})$. Index a deterministic contingent plan for type $m$ by $i$. Its expected outcome is $(r_{mi},c_{mi},b_{mi})$; $d_{mi}=c_{mi}+\lambda b_{mi}$. Let $x_{mi}$ be the joint probability of receiving type $m$ and selecting plan $i$. Write $Ax=p$ for $\sum_i x_{mi}=p_m$ with $x\ge0$, and $r^H$ for reward restricted to hard tasks. The two minimum-bandwidth questions are LPs:}
+{固定 $z$、$\lambda$ 和到达分布。先为单大模型优化长期效率，保存其性能向量 $(R_L,D_L,R_{H,L})$。题型 $m$ 的确定性条件决策树编号为 $i$，期望结果为 $(r_{mi},c_{mi},b_{mi})$，总成本 $d_{mi}=c_{mi}+\lambda b_{mi}$。令 $x_{mi}$ 为到达题型 $m$ 且选用树 $i$ 的联合概率。约束 $Ax=p$ 即 $\sum_i x_{mi}=p_m$，并要求 $x\ge0$。记 $r^H$ 为仅保留难题分量的奖励。两种最小通信量可分别写成线性规划：}
+\begin{align}
+ b_{\rm eff} &=\min_{Ax=p,\ x\ge0} b^\top x
+ &&\text{s.t. }(r-\rho_L d)^\top x\ge0,\label{eq:band-eff}\\
+ b_{\rm svc} &=\min_{Ax=p,\ x\ge0} b^\top x
+ &&\text{s.t. }r^\top x\ge R_L,\quad (r^H)^\top x\ge p_H R_{H,L},\quad d^\top x\le D_L.
+ \label{eq:band-service}
+\end{align}
+\bi{Here the column vector $b$ contains the per-plan message probabilities; when used as a scalar cap it denotes the available allowance. An empty feasible set has value $+\infty$. Weak comparisons in these definitions include the equality point; a strict-win statement requires positive surplus.}
+{式中列向量 $b$ 的分量为各决策树的期望消息数；当 $b$ 单独指链路容量时，它是标量。不可行问题的值取 $+\infty$。两个定义均将等号视为追平，严格胜出则要求净收益为正。}
+
+\paragraph{\bi{Feasibility and certificates.}{可行性与最优性证书。}}
+\bi{With randomized plans, the requested contract is attainable under an expected allowance if and only if that allowance is at least its LP optimum. The forward implication follows by inserting the joint plan probabilities of the candidate policy. Conversely, on observing type $m$, sample plan $i$ with probability $x_{mi}/p_m$ and follow it throughout the task. Its unconditional performance is exactly the dot products above. Service parity implies efficiency parity because $R_L/D_L=\rho_L$ and bills are positive; consequently $b_{\rm svc}\ge b_{\rm eff}$. To certify a computed minimum, write its inequalities as $Gx\ge h$. For any $u\ge0$ and unrestricted $v$ with $G^\top u+A^\top v\le b$, $h^\top u+p^\top v$ lower-bounds the cost $b^\top x$ of every feasible $x$. Equality proves minimality. The solver checks inequality feasibility and matching primal/dual objectives on all feasible rows. Independently, the leftmost intersection of the joint plans' convex hull in the (messages, surplus) plane with the nonnegative-surplus half-plane reproduces the efficiency threshold in 121 cases.}
+{允许随机决策树时，给定平均通信额度能达到目标，当且仅当额度至少为对应 LP 的最优值。必要性来自将候选策略的联合选树概率代入。充分性也可构造：看到题型 $m$ 时以 $x_{mi}/p_m$ 的概率抽取决策树 $i$，随后始终执行该树，各无条件期望恰为式中内积。由于 $R_L/D_L=\rho_L$ 且账单为正，追平服务蕴含追平效率，故 $b_{\rm svc}\ge b_{\rm eff}$。把额外约束统一写为 $Gx\ge h$，若 $u\ge0$、自由变量 $v$ 满足 $G^\top u+A^\top v\le b$，则 $h^\top u+p^\top v$ 是每个可行通信量 $b^\top x$ 的下界。这个下界与可行解相等即可证明最优。程序对全部可行记录验证了对偶不等式和目标值相等，并另外在“消息数、净收益”平面构造联合策略凸包，以非负净收益半平面最左交点独立核对了 121 组效率阈值。}
+
+\paragraph{\bi{A worked primal and dual witness.}{一组可手算复核的原始解与对偶解。}}
+\bi{At $z=.90,\lambda=.15$, an optimal efficiency-parity plan starts both easy types on their matched expert, retries the same expert on a failed first attempt and submits on success. On hard tasks it immediately submits a fraction $.140820/.30$ and otherwise calls A, stops after failure and hands off to B after success. The probability of a hard first advance is $.846$. The total handoff rate is approximately $.15918\times .846=.13467$. This policy attains $R=.46621,D=1.49389$, hence $R/D=.31208$, even though hard success is only $.39494$. In the efficiency LP take the surplus multiplier $u=2.0746244$ and type potentials $v=(-.06731224,-.06731224,.60595087)$. Up to rounding, $b_{mi}\ge v_m+u(r_{mi}-\rho_Ld_{mi})$ for every plan and $p^\top v=.13466669$. This lower bound matches the feasible policy.}
+{在 $z=.90,\lambda=.15$ 时，追平效率的一组最优策略让两类普通题从匹配专家开始，首轮失败则由原专家重试，成功则提交。对难题，以 $.140820/.30$ 的概率直接提交，否则先调 A，失败则提交，成功则交给 B。难题首轮推进的概率为 $.846$，所以无条件交接率约为 $.15918\times .846=.13467$。该策略达到 $R=.46621,D=1.49389$，故 $R/D=.31208$，但难题成功率只有 $.39494$。对效率 LP，取净收益乘子 $u=2.0746244$ 和题型势值 $v=(-.06731224,-.06731224,.60595087)$。在给定舍入精度内，每棵树均有 $b_{mi}\ge v_m+u(r_{mi}-\rho_L d_{mi})$，且 $p^\top v=.13466669$，与可行策略的通信量相等。}
+
+\subsection{\bi{The gap between parity standards}{两种追平标准之间的容量区间}}
+\begin{table}[htbp]\centering\small
+\caption{\bi{Minimum average handoffs per arrival at $z=.90$. The last three objectives also cap expected spending at the large model's $D_L$. A dash denotes infeasibility.}{在 $z=.90$ 时，每个到达任务所需的最低平均交接数。后三列还要求支出不超过大模型的 $D_L$。横线表示不可行。}}
+\begin{tabular}{rcccc}\toprule $\lambda$ & \bi{Efficiency}{效率} & \bi{Hard quality}{难题质量} & \bi{Overall quality}{总体质量} & \bi{Both qualities}{两项质量}\\\midrule
+\csname @@input\endcsname report/generated/bandwidth.tex \bottomrule\end{tabular}\end{table}
+\bi{At the low tariff, parity on service requires $.62296$ messages per arrival, $4.63$ times the $.13467$ required for efficiency. The overall-success floor alone is binding in a minimum-message solution at this price; the hard-only standard needs just $.19468$. At cap $.25$ the efficiency-maximizing network already attains $.34630$, while its overall success $.56254$ trails the generalist's $.74664$. Increasing the allowance to $.75$ raises both figures to $.39983$ and $.77025$. At price $.85$, scarcity and tariff interact: meeting the two quality floors without exceeding the bill takes $.66391$ handoffs. At $.90$ the generalist's unrestricted efficiency already exceeds the network optimum, so neither parity claim is feasible.}
+{低通信单价下，追平服务水平需要每题 $.62296$ 条消息，是追平效率所需 $.13467$ 条的 $4.63$ 倍。在这一价格下，追平总体成功率这一条约束已决定最小交接量；仅要求难题质量时只需 $.19468$ 条。容量为 $.25$ 时，效率最优网络已达 $.34630$，但总体成功率 $.56254$ 仍明显低于大模型的 $.74664$。容量增至 $.75$ 时，两项指标分别升至 $.39983$ 和 $.77025$。当单价为 $.85$ 时，容量与单价同时起作用：满足两项质量要求且不超支需要 $.66391$ 次交接。单价达到 $.90$ 时，即便给足通信容量，网络最优效率也已低于大模型，两种追平均不可行。}
+\resultfigure{bandwidth}{Left, network efficiency under a mean capacity bound. Right, the least bandwidth required to match different generalist contracts. Curves end when the contract becomes infeasible.}{左图为不同平均容量上限下的最优网络效率。右图为追平大模型不同服务要求所需的最低容量；目标不可行时相应曲线终止。}
+
+\subsection{\bi{A finite window with a hard communication limit}{有限服务窗口内的硬通信上限}}
+\bi{Suppose the router gets exactly $n$ message credits for the next $T$ arrivals. Carrying unused credits forward is allowed within the window. Every admissible policy must obey $\sum_{k=1}^T B_k\le n$ on every sample path. Future types are unknown. At task arrival the type is observed, but sending now consumes an opportunity that might be more valuable later. Implementing the mean-cap oracle independently on each arrival can exceed this inventory.}
+{设未来 $T$ 道题总共只有 $n$ 个消息名额，窗口内未用的额度可以结转到下一题。任何可行策略在每条样本路径上都必须满足 $\sum_{k=1}^T B_k\le n$。未来题型未知，当期题型则在到达时可见。当前发送一条消息会消耗一个未来可能更有价值的名额。逐题独立执行平均容量限制下的最优策略，可能在某些轨迹上超过总数。}
+\paragraph{\bi{Inventory Bellman equation.}{名额的 Bellman 递推。}}
+\bi{For a trial price $q$, let $V_t(n;q)$ be the maximum expected sum of rewards minus $q$ times bills with $t$ jobs remaining, before observing the next type. At $t=0$ all values vanish. For $n\ge1$, define the opportunity cost $\Delta V=V_{t-1}(n;q)-V_{t-1}(n-1;q)$. Then}
+{在内部试探价格 $q$ 下，令 $V_t(n;q)$ 为尚余 $t$ 道题、$n$ 个名额、下一题型尚未揭晓时可达到的最大期望净收益。$t=0$ 时边界值均为零。对 $n\ge1$，记名额的机会成本 $\Delta V=V_{t-1}(n;q)-V_{t-1}(n-1;q)$，有}
+\begin{equation}
+V_t(n;q)=V_{t-1}(n;q)+\sum_m p_m \max_{i\in\mathcal I_m}
+\{r_{mi}-q d_{mi}-b_{mi}\Delta V\}.
+\label{eq:inventory}
+\end{equation}
+\bi{At $n=0$ restrict the maximization to plans with $b_{mi}=0$ and drop the marginal term. To prove the equation, condition on the current type and chosen tree. It spends exactly one credit with probability $b_{mi}$ and zero otherwise. The continuation value is therefore $(1-b_{mi})V_{t-1}(n;q)+b_{mi}V_{t-1}(n-1;q)$. Future arrivals have their original distribution in either event. Taking the maximum after observing $m$ and then the expectation over $m$ gives the recursion. The admissible sets are nested in $n$, hence $\Delta V\ge0$. At $q=\rho_L$ the sign of $V_T(n;q)$ determines whether the network can beat the generalist on the ratio of expected batch totals. Since the large system never spends a credit, its best batch ratio remains $\rho_L$ for iid jobs.}
+{当 $n=0$ 时只允许 $b_{mi}=0$ 的计划，并删除边际项。证明可直接对当期题型和决策树取条件期望：以概率 $b_{mi}$ 消耗一个名额，否则名额数不变，因此续接价值是 $(1-b_{mi})V_{t-1}(n;q)+b_{mi}V_{t-1}(n-1;q)$。两种情况下未来到达分布均不受影响。先在观察 $m$ 后取最优，再对 $m$ 求期望，得到递推。额度越大，可行集只会扩大，所以 $\Delta V\ge0$。设 $q=\rho_L$，则 $V_T(n;q)$ 的符号给出网络的期望批次总收益与总成本之比能否超过大模型。大模型不占用交接名额，独立到达下其批次最优比率仍为 $\rho_L$。}
+
+\paragraph{\bi{Algorithm: count the credits needed to reach parity.}{算法：计算追平大模型的最少名额。}}
+\begin{enumerate}[leftmargin=*]
+\item \bi{Compute $\rho_L$ from the generalist's one-task MDP. Build the reward, bill and send probability of every network tree at the chosen tariff.}{先解单大模型的单任务 MDP 得到 $\rho_L$，再按给定通信单价计算每棵网络决策树的奖励、账单与发送概率。}
+\item \bi{Initialize the zero-job array to zero. For $t=1,\ldots,T$, sweep $n=0,\ldots,n_{\max}$ using only the preceding array in Eq.~\eqref{eq:inventory}. Save the maximizing tree per type if a deployed policy is needed.}{将无任务时的价值数组置零。对 $t=1,\ldots,T$，仅使用上一层数组按式 \eqref{eq:inventory} 扫描 $n=0,\ldots,n_{\max}$。需要输出策略时记录每种题型的最优树。}
+\item \bi{Scan the final array at $q=\rho_L$ and return the first nonnegative entry's index. If none exists, parity is infeasible at this tariff and budget. For a desired efficiency value, instead apply Dinkelbach iteration to the two batch totals under the maximizing tree at the target inventory.}{取 $q=\rho_L$，在终层数组中找到首个非负值并返回其名额数；若不存在，则该价格和最大预算下不可追平。若所求是最优效率数值，则在指定库存处记录最优树的批次总奖励和总支出，按 Dinkelbach 迭代更新。}
+\end{enumerate}
+\bi{For $J=\sum_m|\mathcal I_m|$ the surplus sweep costs $O(T(n_{\max}+1)J)$ time and $O(n_{\max}+1)$ rolling value memory, in addition to the tree table; storing all actions requires $O(TM(n_{\max}+1))$. No learning curve or Monte Carlo run is needed to locate an integer threshold.}
+{若 $J=\sum_m|\mathcal I_m|$，一次净收益递推的时间为 $O(T(n_{\max}+1)J)$，除策略树表以外，价值的滚动存储为 $O(n_{\max}+1)$；若保存全部动作，还需 $O(TM(n_{\max}+1))$ 空间。整数阈值由动态规划直接确定。}
+
+\paragraph{\bi{Proposition (expected versus hard bandwidth).}{命题（平均容量与硬容量）。}}
+\bi{Let $\rho_{\rm avg}(n/T)$ be the optimum with only an expected rate limit and let $(R,D,p)$ denote reward, bill and send probability for one optimal stationary randomized rule under this limit. Let $X\sim\operatorname{Binomial}(T,p)$, and $\rho_{T,n}$ denote the hard-window optimum. For iid jobs, a single possible send per job, nonnegative rewards bounded by one and positive bills, in this workflow}
+{记 $\rho_{\rm avg}(n/T)$ 为只限制平均额度时的最优效率，$(R,D,p)$ 为其一个平稳随机最优策略的期望奖励、账单及发送概率。令 $X\sim\operatorname{Binomial}(T,p)$，硬额度下的最优效率记为 $\rho_{T,n}$。在本工作流的独立到达、每题最多一次发送、奖励介于零和一且账单为正的条件下，}
+\begin{equation}
+\rho_{\rm avg}(n/T)-\frac{\mathbb E[(X-n)_+]}{TD}
+\ \le\ \rho_{T,n}\ \le\ \rho_{\rm avg}(n/T).
+\label{eq:quota-sandwich}
+\end{equation}
+\bi{\emph{Proof.} Average a feasible hard-window policy's unconditional type/plan occupancies over job positions. A job's type is independent of the prior inventory, so the resulting vector has type masses $p_m$, mean sends at most $n/T$, and exactly the batch's mean reward and bill. This proves the upper bound. For the other direction, use independent copies of the relaxed optimum until a proposed send would exceed the inventory, then submit immediately on each denied send. Couple all future proposals to the original iid jobs. Exactly $(X-n)_+$ sends are denied; each denial removes at most one realized success and never adds compute or a transfer. Expected batch success is at least $TR-\mathbb E[(X-n)_+]$ and expected spend is at most $TD$. If the reward lower bound is negative the displayed lower bound is immediate; otherwise divide. Finally, $Tp\le n$ gives $\mathbb E[(X-n)_+]\le\mathbb E[(X-Tp)_+]=\tfrac12\mathbb E|X-Tp|\le\tfrac12\sqrt{Tp(1-p)}$. With $D\ge1$ the maximum shortfall is bounded by $1/(4\sqrt T)$. This certificate concerns batch efficiency; denying a transfer can still hurt conditional hard-task success.}
+{\emph{证明。} 对任意硬额度可行策略，把各道题的无条件题型与选树占用量按题序取平均。题型独立于此前剩余名额，故所得向量的题型边缘分布仍为 $p_m$，平均发送数不超过 $n/T$，且保留批次的平均奖励与账单。这给出上界。下界用独立重复的平均额度最优策略构造：若拟发送时名额已耗尽，则改为立即提交。未来各题与原独立副本耦合，恰好拒绝 $(X-n)_+$ 次发送；每次拒绝至多损失一次实际成功，且不会增加计算费或通信费。因此期望总成功数至少为 $TR-\mathbb E[(X-n)_+]$，期望总支出至多为 $TD$。若奖励下界为负则结论直接成立，否则两者相除即可。另外，$Tp\le n$ 给出 $\mathbb E[(X-n)_+]\le\mathbb E[(X-Tp)_+]=\tfrac12\mathbb E|X-Tp|\le\tfrac12\sqrt{Tp(1-p)}$。由于 $D\ge1$，效率差至多为 $1/(4\sqrt T)$。这一证书针对批次效率；拒绝交接仍可能降低难题条件成功率。}
+
+\begin{table}[htbp]\centering\small
+\caption{\bi{Exact minimum integer credits for efficiency parity at $z=.90$. A dash indicates that no inventory can reach parity.}{在 $z=.90$ 下追平效率所需的最少整数名额。横线表示即使允许每题通信一次也无法追平。}}
+\begin{tabular}{lrrrrrrr}\toprule
+$T$ &1&10&25&50&100&200&500\\\midrule
+$\lambda=.15$ &1&2&4&7&14&27&68\\
+$\lambda=.85$ &1&4&9&15&28&53&127\\
+$\lambda=.90$ &---&---&---&---&---&---&---\\\bottomrule
+\end{tabular}\end{table}
+\bi{For a 100-job batch at $.15$, 13 credits leave net surplus per job $-.002253$ against the generalist and 14 give $+.002562$. At $.85$ the change of sign is between 27 and 28 credits. For $25$ credits in 100 jobs at the low tariff the hard-cap optimum is $.34392$ versus the mean-cap upper bound $.34630$ and the constructive bound $.33570$. An independent expanded-state oracle enumerates physical actions at every within-job state. It verifies 36 ratio cases, 108 surplus/path checks and eight LP comparisons to within $1.1\times10^{-13}$.}
+{在 100 题一批、通信单价 $.15$ 时，13 个名额对应每题相对大模型的净收益为 $-.002253$，14 个名额则为 $+.002562$。单价升至 $.85$ 后，符号翻转发生在 27 与 28 个名额之间。若低价时每 100 题严格限 25 次交接，最优效率为 $.34392$，低于平均额度上界 $.34630$，高于构造性下界 $.33570$。另一个在每道题的实际状态上枚举原始动作的独立求解器，核验了 36 组比值、108 组净收益或路径检查以及 8 组 LP 比较，最大差异不超过 $1.1\times10^{-13}$。}

@@ -1,0 +1,111 @@
+\section{从交互轨迹学习路由策略}
+\label{sec:learning}
+网络最优解知道每个专家推进任务的概率和提交成功率。在线学习者只能观测自己实际选择的动作结果。本节从第二阶段 SC-WNPG 的分式控制推导出发，说明本项目如何在有限状态环境中实现与核查它。记 $d_h$ 为第 $h$ 步含通信费的账单，$D_k$ 为第 $k$ 个任务的总账单；用 $\gamma$ 表示理论原稿中记为 $\eta$ 的辅助变量，$\alpha$ 表示策略更新步长。
+
+\subsection{分式基准与跨题型共享控制器}
+固定架构、通信单价 $\lambda$ 和题型分布。下文 $\pi^\star$ 为小模型网络自身的无约束最优策略，$\rho^\star=R(\pi^\star)/D(\pi^\star)$。网络的学习遗憾相对于使用相同可行动作的策略计算。账单为正，因此对任意固定策略有 $R(\pi)-\rho^\star D(\pi)\leq 0$，在 $\pi^\star$ 处取等号。用 $\Delta_K$ 表示按此净收益计量的期望累计缺口。除以期望的平均任务账单，得到精确恒等式
+\begin{align}
+ \Delta_K &=\sum_{k=1}^K \mathbb E[\rho^\star D_k-R_k],\notag\\
+ \mathcal R_K
+ &=K\left(\rho^\star-\frac{\sum_{k=1}^K\mathbb E R_k}{\sum_{k=1}^K\mathbb E D_k}\right)
+ =\frac{\Delta_K}{K^{-1}\sum_{k=1}^K\mathbb E D_k}
+ \ \leq\ \frac{\Delta_K}{C_0} .
+ \label{eq:sc-regret}
+\end{align}
+其中 $C_0$ 是每个任务总账单的下界。为说明 $\Delta_K\geq0$，可给定每轮开始前的历史。此时针对全部可能题型的决策规则构成可行策略族，下一轮上下文仍来自相同分布。对净收益不等式取期望即可。训练曲线则先在每个随机种子下计算\emph{实测}比值 $\sum_k R_k/\sum_k D_k$，再跨种子求均值。末轮策略曲线给出冻结的可部署策略在一个新任务上的效率。理论遗憾、训练表现、部署表现分别回答不同的问题。
+
+通信单价 $\lambda$ 由环境设定，进入真实账单；内部价格 $q_k$ 决定策略在第 $k$ 轮如何权衡整个账单。网络有 $C_0=1$、$C_1=1.90+\lambda$，因为提交固定耗费一个单位，最多两次小模型调用各耗费 $0.45$，最多发生一次收费交接。初始化 $Z_1=0$、$\gamma_0=1/C_1$ 和 $V=10$。行动前取 $q_k=Z_k/V$ 和 $w_k=1/(C_1\gamma_{k-1})$。收到实际总回报和账单 $R_k,D_k$ 后，记 $S_k=Z_kD_k-VR_k$。辅助变量在可行的账单倒数区间内最小化线性目标与二次移动惩罚之和。配方给出
+\begin{align}
+ I_\gamma&=[1/C_1,1/C_0],\qquad
+ \gamma_k=\arg\min_{u\in I_\gamma}
+ \left\{\frac{uS_k}{\gamma_{k-1}}+\frac{V^2}{2}(u-\gamma_{k-1})^2\right\}
+  =\Pi_{I_\gamma}\!\left(\gamma_{k-1}-\frac{S_k}{V^2\gamma_{k-1}}\right),\notag\\
+ Z_{k+1}&=\left[Z_k+D_k-1/\gamma_k\right]_+ .
+ \label{eq:sc-control}
+\end{align}
+本轮权重使用上一轮的辅助变量，因此对本轮轨迹可预测；队列使用新目标 $1/\gamma_k$。正部投影不小于投影前的数，故 $\sum_{k\leq K}(D_k-1/\gamma_k)\leq Z_{K+1}$。该式约束相对于控制器自身动态目标的累计超支；硬通信上限由可行动作掩码保证。考察固定策略、常数正队列和区间内部的无噪声平衡点，均值平衡方程为 $\mathbb E D=1/\gamma$、$\mathbb E R=q\,\mathbb E D$。若将存在偏差的预测量 $\mathbb E R+\epsilon_R,\mathbb E D-\epsilon_D$ 输入控制器，同一方程在分母为正时给出价格 $(\mathbb E R+\epsilon_R)/(\mathbb E D-\epsilon_D)$。该推导解释了价格诊断的含义；在暂态、边界投影或策略仍在变化时，实测价格可以偏离这一数值。
+
+\subsection{从净收益构造收缩的乐观价值估计}
+固定本轮可预测的 $(q_k,w_k)$，成功奖励的上界取 $r_{\max}=1$，记 $c_{\max}$ 为所有可行动作中最大的单步费用，定义
+\[
+ L=\frac{2}{C_0}+\frac{C_1-C_0}{V}
+ \left\lceil\frac{V}{C_0}\!\left(\frac1{C_0}-\frac1{C_1}\right)\right\rceil,
+ \qquad B_0=1+c_{\max}L,\qquad t_k=w_k/B_0 .
+\]
+\begin{equation}
+ \ell_{k,h}=t_k(1-r_h+q_k d_h),\qquad
+ \sum_{h=1}^{H}\ell_{k,h}=t_k(H-R_k+q_kD_k).
+ \label{eq:sc-shift}
+\end{equation}
+$L$ 来自原稿式 (4.5) 的任务总量价格上界，此处 $R_{\rm cap}=1$。常数平移和缩放使损失有界，最小化问题中的乐观估计应趋向更低的损失。固定 $(q_k,w_k)$ 后，任意两种策略的期望损失差等于其期望净收益差的 $-t_k$ 倍。若任务在 $\tau\leq H=3$ 个有效阶段后提交，则后续 $H-\tau$ 个已知吸收阶段的实际奖励、成本均为零，每步仍计入平移损失，总计 $(H-\tau)t_k$。若省去这些损失，式~\eqref{eq:sc-shift} 中 $H$ 会变为由策略决定的 $\tau$，即使成功率和支出相同，目标也会额外偏好早停。
+
+原稿第 4.3 节的线性模型令奖励、成本和转移共享 $\phi$，加入已知常数坐标后得到 $\chi$。算法分别拟合平稳的奖励与成本，再按本轮 $q_k,w_k$ 组合；因此所有历史观测都能按当前价格解释。直接回归历史损失会混合不同定价。一般形式的价值估计在分段内冻结统计宽度 $\nu=\|\chi\|_{\Lambda_e^{-1}}$，以 $g=\sigma(\log K-\beta_w\nu)$ 同时收缩线性预测和不确定性补偿，$\sigma(x)=1/(1+e^{-x})$。样本稀少的方向可能受到较强收缩；减去补偿项对应损失最小化中的乐观性。全部向后递推均使用历史数据评估\emph{本轮旧策略}。
+
+\paragraph{两次调用环境中的精确回放。}
+固定题型和阶段，给每个可行 $x=(s,a)$ 分配独热特征。历史设计矩阵 $X$ 每遇到一次 $x$ 就增加一行 $e_x^\top$；记 $n_x$ 为访问次数，$S_x^r,S_x^d$ 为实测奖励、成本之和，$N_{xy}$ 为后继状态 $y$ 的次数（含终止符）。岭参数取一时，对任意有界后继价值向量 $f$（含本轮新算出的向量）有
+\begin{equation}
+ X^\top X=\operatorname{diag}(n_x),\qquad
+ \big[(I+X^\top X)^{-1}X^\top(f(y_i))_i\big]_x
+   =\frac{\sum_y N_{xy} f(y)}{1+n_x}.
+ \label{eq:sc-count}
+\end{equation}
+式中分子仅累加特征坐标为 $x$ 的各行。对奖励和成本同理得到 $\widehat r_x=S_x^r/(1+n_x)$、$\widehat d_x=S_x^d/(1+n_x)$。式~\eqref{eq:sc-shift} 的已知常数精确保留。后继权重之和为 $n_x/(1+n_x)$，所以正则化算子本身未必是概率核。记 $n_{e,x}$ 为分段起点冻结的计数，则本实验的宽度为 $\nu_x=(1+n_{e,x})^{-1/2}$，$\beta_w=4\beta\log(eK)$，$g_x=\sigma(\log K-\beta_w\nu_x)$。对 $h=H,\ldots,1$ 递推
+\begin{align}
+ \widehat Q_h(s,a)
+ &=g_x\left[t_k(1-\widehat r_x+q_k\widehat d_x)
+ +\frac{\sum_y N_{xy}\widehat V_{h+1}(y)}{1+n_x}-\beta\nu_x\right],\notag\\
+ \widehat V_h(s)&=\sum_{a\in\mathcal A(s)}\pi_{k,h}(a\mid s)\widehat Q_h(s,a),\qquad
+ \widehat V_{h+1}(\mathrm{terminal})=(H-h)t_k .
+ \label{eq:sc-critic}
+\end{align}
+\subsection{一次自然策略更新及其时序}
+固定状态 $s$，设旧策略 $\pi$ 在全部可行动作上均有正概率，简记 $Q_a=\widehat Q_h(s,a)$。从 $\pi$ 移到 $p$ 的局部目标为 $J(p)=\alpha\sum_a p_aQ_a+\sum_a p_a\log(p_a/\pi_a)$。用乘子 $\xi(\sum_a p_a-1)$ 加入归一化约束，驻点方程为 $\alpha Q_a+\log(p_a/\pi_a)+1+\xi=0$。取指数并归一化，由严格凸性得到唯一解
+\begin{equation}
+ p_a^+=\frac{\pi_a\exp(-\alpha Q_a)}
+               {\sum_{b\in\mathcal A(s)}\pi_b\exp(-\alpha Q_b)} .
+ \label{eq:sc-mirror}
+\end{equation}
+若 $\widehat Q=\psi^\top v$、$\pi_\theta\propto\exp(\psi^\top\theta)$，式~\eqref{eq:sc-mirror} 对应参数更新 $\theta\gets\theta-\alpha v$。原稿对线性预测系数 $u$ 和补偿系数 $\beta_b$ 取 $\psi=g(\chi,\nu)$、$v=(u,-\beta_b)$。策略对数概率的梯度为 $\psi-\mathbb E_\pi\psi$。将 $\widehat Q$ 减去状态均值，就得到兼容优势 $(\psi-\mathbb E_\pi\psi)^\top v$。在原稿冻结的代理 MDP 中，代理累计损失的策略梯度等于 $Fv$，其中 $F$ 是在代理模型状态动作占用分布下对数概率梯度的二阶矩。因此除去 $F$ 的零空间方向，$v$ 给出自然梯度。该推导指明 NPG 所对应的目标；真实总体比值还包含随策略变化的分母。本实现对本轮所访题型的全部可行动作累积表格打分，包括该轨迹没有访问的状态。
+
+\paragraph{算法 3：有限工作流上的实测反馈路由。}
+输入为阶段划分、可行动作、已知费用范围、$H=3$、总训练任务数 $K$、$(\beta,\alpha)$ 及 $V$。外层循环逐个处理新抽取的任务。
+\begin{enumerate}[leftmargin=*,label=\textbf{\arabic*.}]
+\item 将各题型、各阶段的 $n,N,S^r,S^d$、冻结计数及全部策略打分置零。按式~\eqref{eq:sc-control} 前的定义初始化控制器。逐阶段计算 $\ell_h^{\det}=\sum_x\log(1+n_x)$，其冻结副本初值为零。
+\item 第 $k$ 轮观测题型 $m$，保存本轮开始时的 $(Z_k,\gamma_{k-1})$。若该题型任一阶段满足 $\ell_h^{\det}-\ell_{e,h}^{\det}\geq\log 2$，冻结 $m$ 的\emph{全部}阶段计数与行列式，并仅将该题型的策略打分清零。第一次访问时零打分即给出均匀策略。其他题型保留各自统计量与策略。
+\item 对上述打分在可行动作上做 softmax，得到 $\pi_{k,h}$。计算 $q_k,w_k,t_k$ 以及冻结的统计宽度和收缩系数。仅使用第 $i<k$ 轮的数据，从末阶段按式~\eqref{eq:sc-critic} 向前递推，保存完整的价值估计。
+\item 从初态出发，按已保存的旧策略抽取动作、获得奖励、费用及后继状态，直至提交。令 $R_k,D_k$ 为轨迹奖励、费用总和。其余填充阶段解析计入且没有实际费用。
+\item 对题型 $m$ 每个阶段及可行状态动作，将打分加上 $-\alpha\widehat Q_h(s,a)$ 一次。使用实测 $R_k,D_k$ 和保存的轮前变量执行式~\eqref{eq:sc-control}。
+\item 对每条观测转移 $(x,r,d,y)$，将 $n_x,N_{xy}$ 各加一，并将 $r,d$ 加入对应总和。等价地，$\ell_h^{\det}$ 增加 $\log(1+1/(1+n_x^{\rm old}))$。返回步骤 2。评估下一轮可部署策略时，应先在对应题型上执行任何已到阈值的重置，再读取策略打分。
+\end{enumerate}
+\paragraph{替换内层优化器与定价反馈。}
+COLD 对照保留相同的数据和可行动作。它在步骤 2--3 省去累积策略及分段重置，分别估计奖励与费用价值。令 $\widehat P f$ 表示式~\eqref{eq:sc-count} 的值，$b_x=\beta/\sqrt{1+n_x}$、$J_h=H-h+1$，终止后的两种续值均为零。其递推为
+\begin{align*}
+ Q^r_h&=\Pi_{[0,J_h]}(\widehat r+\widehat P V^r_{h+1}+b_x),&
+ Q^d_h&=\Pi_{[0,J_hc_{\max}]}(\widehat d+\widehat P V^d_{h+1}-b_x),\\
+ \pi_h&=\mathrm{softmax}_{\mathcal A(s)}\!\left(\alpha(Q^r_h-q_kQ^d_h)\right),&
+ V_h^j&=\langle\pi_h,Q^j_h\rangle,\quad j\in\{r,d\}.
+\end{align*}
+在步骤 5 中省去打分更新，并将初态的 $(V_1^r,V_1^d)$ 代入控制器，替换 $(R_k,D_k)$。由于存在填充，课程对照对成本的裁剪下界为零；有效逆温度 $\alpha$ 吸收了 COLD 算法 1 中的 $V$。两种方法的训练表现均按实际收支计算。两项消融保留 SC 的内层优化器：SC-local 逐题型维护队列与辅助变量；SC-no-price 让价值估计中的 $q_k$ 恒为零，但继续更新共享控制器并保留自适应分母权重。因此 SC-no-price 单独移除价格项，而 SC-local 同时影响价格和权重。
+
+\subsection{理论保证、计算代价与实验协议}
+原稿定理针对有限时域多任务线性 MDP。题型与初态在不同轮次联合独立同分布，给定题型的初态分布固定。学习者仅观测实际执行的轨迹；已知归一化特征对奖励、成本以及整个转移核均精确可实现，且转移算子的线性系数对任意有界函数 $f$ 满足 $\|\mu f\|_2\leq\sqrt d\,\|f\|_\infty$。每个物理步骤的奖励 $0\leq r\leq r_{\max}$，成本满足 $0<c_{\min}\leq d_h\leq c_{\max}$。轨迹长度固定，统计量仅来自此前轨迹，策略在观测初态之前确定。在这些条件下，将每轮策略 $\pi_k$ 的真实期望损失减去同一价格、权重下 $\pi^\star$ 的真实期望损失，再跨轮求和，就得到内层的期望损失遗憾。若非负量 $B_{\rm PO}$ 是它的上界，原稿定理 4.10 的比值接口给出
+\begin{equation}
+ \Delta_K\leq\frac{KB_L}{V}
+   +\frac{V}{2}\!\left[(1/C_0-1/C_1)^2+(\rho^\star)^2\right]
+   +\rho^\star(C_1-C_0)+\frac{C_1}{C_0}B_0 B_{\rm PO},
+ \label{eq:sc-interface}
+\end{equation}
+其中 $B_L$ 为原稿式 (4.82) 中有界的单步漂移常数。队列势函数 $Z_k^2/2$ 与辅助变量到比较点的距离平方均可在求和时望远镜相消。乘在净收益差前的系数 $1/\gamma_{k-1}=C_1w_k$ 对本轮可预测，由式~\eqref{eq:sc-shift} 可将该项换成内层损失遗憾的常数倍。因此只要控制内层期望损失遗憾，便能通过式~\eqref{eq:sc-regret} 控制总体期望比值遗憾。实测反馈的漂移项中没有整轮回报的预测误差。
+
+取原稿规定的置信半径、策略步长、$V=H^2\sqrt K$ 与失败概率参数 $(K+1)^{-2}$，记扩展特征维数 $D_\phi=2(d+1)$、题型数 $M$，将信号上下界视为常数。原稿定理 4.11 的式 (4.95) 给出
+\begin{equation}
+ \mathcal R_K=\widetilde O\!\left(
+ H^2D_\phi^{3/2}\sqrt{MK}+H^{3/2}\sqrt{MD_\phi K}+H\sqrt K\right).
+ \label{eq:sc-source-rate}
+\end{equation}
+其他规模固定时该界随 $K$ 呈平方根阶，针对期望之比，不显含状态总数。原稿每类、每阶段的策略可仅用 $d+2$ 个有效系数，直接回放全部历史的最坏总时间为 $O(K^2HA d^2)$。课程工作流使用独热特征与先导选取的实用参数，提交后还含已知的零成本填充步。式~\eqref{eq:sc-interface} 说明了策略更新与实测反馈的设计依据；式~\eqref{eq:sc-source-rate} 不能用来给本组实验出具有限样本保证。
+
+针对实际的稠密实现，用 $S=\sum_h S_h$ 表示各阶段有效状态总数，单状态至多有 $A$ 个动作。每个随机重复需要 $O(MSA(S+1))$ 个后继计数，以及 $O(MSA)$ 个其他策略与信号表项。每轮只处理当前题型，向后递推成本为 $O(SA(S+1))$，追加轨迹成本为 $O(H)$。用于配对比较的预生成随机数表另占每个重复 $O(KH)$ 内存。此实现利用后继状态重复出现的结构降低计算量，代价是状态存储呈二次增长。为核查它，\texttt{check\_learning.py} 用完整历史和稠密岭回归独立重建价值估计，同时独立重建策略、价格与填充损失。全部 $64$ 轮一致，覆盖 $38$ 次初始化或重置，以及三种可能的提交时机。
+
+\paragraph{固定实验协议。}
+在专长程度 $0.9$、通信单价 $0.15$ 和题型分布 $(.35,.35,.30)$ 下，两种主要算法各有相同的九组候选参数 $\beta\in\{0.1,0.6,1.2\}$、$\alpha\in\{1,10,50\}$。以四个先导种子（301--304）上 3,000 轮后的平均实测累计效率选参，二者均选中网格边界上的 $(0.1,50)$。两种 SC 消融沿用该参数。对均衡分布和难题稀少分布 $(.475,.475,.05)$，四种方法各用 16 个独立测试种子（901--916）学习 8,000 轮，共有 128 次主测试和 72 次预试验。配对随机数表在方法间共享题型、动作、转移、奖励的随机数，即使不同策略的停止时间不同也保持配对。训练效率根据每个种子的实际轨迹计算；末轮策略先检查是否有到期重置，再用精确的前向占用量评估。Student $t_{15}$ 区间使用相互独立的种子，方法差值在同一种子内配对计算。后续冻结参数的测试另外考察通信单价 $0.85$、$0.90$ 及一个存在题型定价冲突的场景，检验方法向选参条件之外的迁移。

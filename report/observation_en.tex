@@ -1,0 +1,59 @@
+\section{How much of the gain requires observing progress?}
+\label{sec:obs}
+A model handoff offers two distinct capabilities. A planner can exploit complementary skills by scheduling different experts in advance. An adaptive router can also inspect the intermediate result and choose whether to repeat, switch, or stop. We separate their values by experimentally degrading the progress signal while preserving all compute costs, task frequencies and success probabilities. This is a second, partially observable simulation with a known observation model.
+
+\paragraph{A common diagnostic channel.}
+Let $X\in\{0,1\}$ denote true progress immediately after the first call $a$ on task $m$. Its prior is $p=p_{m,0,a}$. The router gets a binary diagnostic $Y$ with $\Pr(Y\ne X\mid X,m,a)=\varepsilon$, $0\le\varepsilon\le 1/2$. Conditional on $X$, the signal carries no information about later transition noise. Both architectures see the same channel at no extra charge. A wrong signal changes the router's information but leaves the artifact and its true state intact. Hence the model measures imperfect progress diagnosis, independently of transmission loss or corrupted model output. With $O_\varepsilon(y\mid x)$ the channel, the posterior probability of having a draft is
+\[
+ b_y=\frac{p\, O_\varepsilon(y\mid 1)}
+ {(1-p)O_\varepsilon(y\mid 0)+p\,O_\varepsilon(y\mid 1)} .
+\]
+The second action depends on $(m,a,Y)$. After two calls submission is mandatory, so no additional signal is needed.
+
+\paragraph{Solver and controls.}
+A deterministic plan for one task type either submits immediately or specifies $(a,u_0,u_1)$, where $u_y$ is the follow-up action at signal $y$. For the network there are $1+2(3^2)=19$ plans per type. The \emph{scheduled} network requires $u_0=u_1$ but may still call a different second expert and choose a different schedule for each task type. The \emph{blind locked} router also forbids switching. Fully adaptive network, locked and large-model controls all condition on the signal. Randomizing over trees cannot improve an unconstrained optimum because the resulting efficiency is a cost-weighted average of their efficiencies.
+
+For a type plan, let $g_x(u)$ be the triple of expected continuation success, compute and messages in true state $x$. It includes submission overhead once. For instance, calling $u$ yields success $(1-p_{m,x,u})r_{m,x}+p_{m,x,u}r_{m,x+1}$, where $r_{m,x}$ is the probability of a correct submission at progress $x$. The plan's triple is
+\[
+ (0,c_a,0)+\sum_{x,y}\Pr(X=x\mid m,a) O_\varepsilon(y\mid x)g_x(u_y).
+\]
+We used the following exact algorithm.
+\begin{enumerate}
+\item Enumerate feasible trees, compute their triples, and average one tree per type with the arrival probabilities. Retain the full finite list $(R,C,B)$ for each architecture.
+\item For every tariff, select the maximum $R/(C+\lambda B)$. Reoptimize the generalist at each noise level. Solve the crossover against this value using the finite set of policy cutoffs, including zero-message policies.
+\item Independently compute the price residual on the posterior: for each $y$, maximize posterior-averaged continuation reward minus priced cost, average over $Y$, then maximize over the first action. Bisection on the common net-return price gives the optimal ratio. Check this against enumeration at selected parameter values.
+\end{enumerate}
+At $\varepsilon=0$, the full-state solver must agree. At $\varepsilon=1/2$, conditioning on $Y$ supplies only an independent random coin, so the best network equals the best schedule. More generally, if $0\le e<e'\le1/2$, independently flipping the $e$-channel output with probability $(e'-e)/(1-2e)$ simulates channel $e'$. A better-informed controller can implement every degraded-channel policy this way. Its optimal efficiency therefore weakly increases with information, for \emph{each} architecture. The difference of the two optima has no such ordering.
+
+\paragraph{Two regimes of collaboration.}
+The grid uses 21 specialization levels, 11 diagnostic error rates, 31 tariffs and five controllers, yielding 35,805 exact values. Checks against the full-state solver at zero noise and posterior Bellman bisection gave a maximum absolute discrepancy of $1.4\times10^{-14}$ across 396 comparisons. The no-signal equalities and within-architecture monotonicity hold throughout the grid. At $z=0.60$ and $\lambda=1.50$, the network--large efficiency difference actually improves from $-0.0507$ to $-0.0484$ as the signal goes from perfect to useless: the generalist loses slightly more. It still wins at both endpoints.
+
+\begin{center}\small
+\begin{tabular}{@{}ccrrrrr@{}}\toprule
+$z$ & $\varepsilon$ & Network & Scheduled & Blind locked & Large & Crossover $\lambda^*$\\\midrule
+0.50 & 0    & .3290 & .3005 & .2608 & .3121 & .2982\\
+0.50 & .25  & .3074 & .3005 & .2608 & .3092 & .1340\\
+0.50 & .50  & .3005 & .3005 & .2608 & .3092 & .0924\\
+0.90 & 0    & .4122 & .3957 & .2531 & .3121 & .8750\\
+0.90 & .25  & .3957 & .3957 & .2531 & .3092 & .7558\\
+0.90 & .50  & .3957 & .3957 & .2531 & .3092 & .7236\\\bottomrule
+\end{tabular}\end{center}
+\noindent Efficiencies in the four middle columns use $\lambda=0.15$. Each crossover in the last column compares the adaptive network with the generalist under the same signal and varies the tariff continuously.
+
+At moderate specialization $z=.50$, even the best blind schedule falls short of the generalist at this tariff. Correctly conditioning rework and verification on draft progress reverses that ordering with a perfect signal. The generalist regains the lead at a 25\% error rate. At $z=.90$, blind access to a second expert raises efficiency by $.14255$ compared with locking the first expert; perfect progress information adds another $.01657$. The best schedule calls each expert once in task-dependent order, achieving success $.8111$ for cost $2.0500$. Adaptation improves success to $.8300$ and lowers cost to $2.0135$ by conditionally switching, retrying or stopping. Thus an architectural win alone does not establish that dynamic routing is essential.
+
+\paragraph{An exact diagnostic threshold.}
+At $z=.50$ and $\lambda=.15$, the network wins precisely when $\varepsilon < .2177598336$ (boundary rounded). To establish this between grid points, observe that each plan's triple is affine in $\varepsilon$, since it uses the noisy channel once. On $[.10,.50]$ the large model attains the same ratio $q_L=.309164$ (rounded) at both endpoints, so information monotonicity implies a constant optimum throughout. For network plan $i$, let $s_i(e)=R_i(e)-q_L[C_i(e)+\lambda B_i(e)]$. Every plan has $s_i(.50)<0$. Among plans with $s_i(.10)>0$, the last one to lose crosses at
+\[
+ \max_i\left\{.10+.40\frac{s_i(.10)}{s_i(.10)-s_i(.50)}\right\}=.2177598336 .
+\]
+The maximization is restricted to that positive-at-$.10$ set. Below $.10$, network efficiency at $.10$ already exceeds the fully informed generalist's efficiency, so no earlier reversal is possible. This certificate uses the one-diagnostic structure and the verified flat segment of the comparator's optimum.
+
+\paragraph{Why the optimal policy sometimes ignores a signal.}
+Consider the easy A-first task at $z=.90$ after an A call. The prior chance of progress is $.916$. At $\varepsilon=.10$, a negative diagnostic gives posterior $.548$; at $\varepsilon=.25$, the very same diagnostic gives $.784$. Let $b$ be the posterior and $q$ the optimal system efficiency. The conditional net gain of switching to B instead of repeating A equals
+\[
+ (0.81z)\{0.45b-0.46(1-b)\}-q\lambda .
+\]
+Here $0.45$ and $0.46$ are improvements in easy-task submission success between adjacent progress levels. The skill differential $0.81z$ reverses sign between draft and verification; the switch always pays for one message. At tariff $.15$, switching beats repetition for $b$ above about $.595$ at either error rate. Direct comparison with submission confirms that the planner repeats A on a negative diagnostic at $.10$ but switches to B even on a negative diagnostic at $.25$. Signal accuracy changes the optimal action by moving a posterior across a computable boundary. These results quantify the value of information for known simulator parameters; learning the diagnostic model or certifying the performance of SC-WNPG under partial observability would require a separate analysis.
+
+\resultfigure{observation}{Information quality and architecture. Crossover prices use a generalist reoptimized at the same error rate.}{信息质量与架构比较。通信临界价格使用在同一误判率下重新优化的大模型基线。}

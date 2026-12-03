@@ -1,0 +1,11 @@
+\documentclass[11pt]{article}
+\newif\ifzh\zhtrue
+\input{report/style}
+\setmainfont{Noto Serif CJK SC}[ItalicFont={Noto Serif CJK SC},ItalicFeatures={FakeSlant=.15}]
+\setsansfont{Noto Sans CJK SC}
+\XeTeXlinebreaklocale "zh"\XeTeXlinebreakskip=0pt plus 1pt
+\renewcommand{\figurename}{图}\renewcommand{\tablename}{表}
+\newcommand{\bi}[2]{#2}
+\begin{document}
+\input{report/analysis_body}
+\end{document}

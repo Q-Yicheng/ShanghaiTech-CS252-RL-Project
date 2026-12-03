@@ -1,0 +1,47 @@
+\input{report/authors}
+\begin{center}
+{\small\sffamily\color{teal}\bi{SI252 REINFORCEMENT LEARNING \enspace / \enspace COURSE PROJECT}{SI252 强化学习课程项目}}\par\vspace{10pt}
+{\fontsize{23}{28}\selectfont\bfseries\color{ink}\bi{When Does a Network of Small Specialists\\ Beat a Single Large Model?}{异构小模型网络何时优于单一大模型？}}\par\vspace{6pt}
+{\large\bi{Communication capacity, observable progress, and learning to hand off}{通信容量、进度可观测性与交接策略学习}}\par
+\ifx\CourseAuthors\empty\else\vspace{4pt}\CourseAuthors\par\fi
+\end{center}
+
+\paragraph{\bi{Abstract.}{摘要。}}
+\bi{A dispatcher with a partially solved task must choose whether to submit, retry the current expert, or spend a scarce message to hand the draft to another model. We model this decision as a two-call finite-horizon MDP and compare an adaptive pair of small specialists with a single generalist that can also stop or retry. We derive the price at which the network loses its efficiency advantage, the minimum communication capacity for two service targets, and a finite-batch Bellman recursion that enforces a hard message limit. In a strongly specialized synthetic setting with a low tariff, matching the large model's successes per unit cost requires 0.135 expected messages per task. Matching both its overall and hard-task success without increasing expenditure requires 0.623. Under a hard limit, 14 messages in 100 tasks suffice for efficiency parity. At moderate specialization the network's advantage at the same tariff disappears when the first-call progress signal is wrong more than 21.78\% of the time. Finally, we train a finite-state SC-WNPG router. Near break-even its final actor beats the generalist in 45 of 64 independent runs. Replanning on the same observations with a fitted workflow model raises this to 64 of 64. An unpooled control attributes most of the eventual gain to replanning. These are conditional results for a designed simulator, with exact architecture comparisons and separately measured finite-training uncertainty.}
+{面对只解出一半的题，路由器可以立即提交、让当前专家重试，或消耗稀缺的通信名额把草稿交给另一模型。本文用最多调用两次的有限时域 MDP 表示这一决策，让两个小专家与同样可以提前提交或重试的单大模型竞争。我们推导网络效率优势消失的通信价格、两种服务目标的最低通信容量，以及逐条轨迹遵守消息总数上限的批次 Bellman 递推。在强专业化、低通信费的模拟场景中，追平大模型的单位成本成功数只需平均每题 0.135 条消息；同时追平总体成功率、难题成功率且不增加支出，则需 0.623 条。在每 100 题严格限制总数时，14 个名额足以追平效率。在中等专业化时，若首轮进度信号的误判率超过 21.78\%，同一低价下的网络优势就会消失。最后，我们训练了有限状态 SC-WNPG 路由器。在接近盈亏平衡的价格处，64 个独立种子的最终 Actor 有 45 个超过大模型；用相同训练记录拟合工作流模型并重新规划后，64 个均超过基准。未合并状态的对照表明，训练后期的大部分收益来自重新规划。上述结论均以给定模拟机制为条件，架构上限由精确求解得到，有限训练的不确定性则另行测量。}
+
+\section{\bi{The handoff decision}{问题场景：何时值得把草稿交出去}}
+\bi{Imagine a service solving a stream of short technical questions. Expert A may be good at constructing a draft; expert B may be good at checking it. A second attempt by A is useful when the first attempt stalled. Once a draft exists, the scarce resource is a verification step. Sending an empty draft wastes a message; sending a good draft can unlock a verifier that the initial router could not use without a transfer. A large generalist handles both subtasks locally at a higher compute charge. The dispatcher sees the type and an intermediate diagnostic, never the eventual correctness of an unsubmitted answer. A poor-quality draft can still pass the terminal Bernoulli test and a verified one can still fail.}
+{设一个服务连续接收短技术题。专家 A 擅长起草，专家 B 擅长验证。第一次调用没有进展时，让 A 再试一次可能有用；一旦草稿完成，稀缺的能力就变成了验证。传递一个空草稿会浪费消息，而交出有价值的草稿则能利用当前节点不具备的验证能力。大模型能在本地完成两种子任务，但每次调用的计算费用更高。路由器在提交前只看到题型和中间诊断，看不到答案最终是否正确。粗糙草稿仍可能碰巧答对，完成验证也不能保证答对。}
+
+\bi{Three decisions are logically distinct. First, design the system: which capabilities and link capacity can outperform the single model under a stated definition of service? Second, operate the link: at a given price and remaining quota, which draft should be sent? Third, deploy a learned router: after a finite interaction budget, which policy can the collected observations support? A pilot that measures only final success per dollar on one favorable task mix cannot answer all three.}
+{这里有三个不同层次的决策。第一是系统设计：在明确的服务要求下，什么技能组合和链路容量有可能超过单模型？第二是资源调度：给定单价与剩余名额，具体应该传哪一份草稿？第三是学习与部署：交互次数有限时，手上的记录究竟足以支持怎样的路由策略？只在一个有利任务分布上比较最终单位成本成功数，无法同时回答这三个问题。}
+\paragraph{\bi{What the course project contributes.}{本课程项目的具体成果。}}
+\bi{The group manuscripts provide the fractional objective, COLD and SC-WNPG. Here we construct a model where a handoff has an identifiable cost and causal role; compare five action sets on identical tasks; derive and independently verify price, bandwidth, quality and information boundaries; and separate learning the workflow from extracting a deployable policy. The exact simulator permits tests of claims that would be difficult to isolate with live language models, including the counterfactual in which both specialists exist but cannot exchange a draft.}
+{项目组既有文稿提供分式目标、COLD 和 SC-WNPG。本项目建立了交接成本可计量、交接作用可单独检验的工作流，在同样的题目上比较五组可行动作，推导并独立核验价格、容量、质量及观测噪声的边界，并区分学习工作流与从数据中提取部署策略。精确模拟器支持真实语言模型实验难以隔离的反事实：例如保留两位专家及题型分流能力，唯独禁止传递已生成的草稿。}
+
+\begingroup\small\setlength{\parskip}{0pt}\renewcommand{\contentsname}{\bi{Contents}{目录}}\tableofcontents\endgroup
+\FloatBarrier
+\ifzh\input{report/prior_zh}\else\input{report/prior_en}\fi
+\FloatBarrier
+\input{report/model}
+\input{report/workflow}
+\ifzh\input{report/theory_zh}\else\input{report/theory_en}\fi
+\input{report/capacity}
+\ifzh\input{report/observation_zh}\else\input{report/observation_en}\fi
+\FloatBarrier
+\ifzh\input{report/learning_zh}\else\input{report/learning_en}\fi
+\input{report/protocol}
+\input{report/results}
+\FloatBarrier
+\ifzh\input{report/readout_zh}\else\input{report/readout_en}\fi
+\FloatBarrier
+\ifzh\input{report/decode_zh}\else\input{report/decode_en}\fi
+\FloatBarrier
+\input{report/discussion}
+\ifx\CourseContributions\empty\else
+\section*{\bi{Team contributions}{成员分工}}
+\CourseContributions
+\fi
+\input{report/references}
+\input{report/appendix}

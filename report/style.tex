@@ -1,0 +1,26 @@
+\usepackage[a4paper,top=24mm,bottom=24mm,left=24mm,right=24mm]{geometry}
+\usepackage{fontspec,amsmath,amssymb,amsthm,mathtools,graphicx,booktabs,array,tabularx,enumitem,placeins}
+\usepackage[table]{xcolor}
+\usepackage[unicode,colorlinks=true,linkcolor=teal!55!black,urlcolor=teal!55!black,citecolor=teal!55!black]{hyperref}
+\usepackage{fancyhdr}
+\definecolor{ink}{HTML}{153245}
+\definecolor{teal}{HTML}{007C78}
+\definecolor{muted}{HTML}{4C646B}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt plus 1pt}
+\setlength{\headheight}{15pt}
+\renewcommand{\arraystretch}{1.12}
+\setlist{nosep,topsep=3pt}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small\color{muted}SI252 \enspace / \enspace Reinforcement Learning}
+\fancyhead[R]{\small\color{muted}Networked Model Collaboration}
+\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0.3pt}
+\graphicspath{{figures/}}
+\setcounter{tocdepth}{2}
+\raggedbottom\emergencystretch=2em
+\newcommand{\paperfigure}[3]{\begin{figure}[!htbp]\centering\includegraphics[width=#3\linewidth]{#1}\caption{#2}\end{figure}}
+\newcommand{\resultfigure}[3]{\ifzh\paperfigure{#1_zh.pdf}{#3}{0.96}\else\paperfigure{#1.pdf}{#2}{0.96}\fi}
+
+\renewcommand{\topfraction}{.90}\renewcommand{\bottomfraction}{.80}
+\renewcommand{\textfraction}{.07}\renewcommand{\floatpagefraction}{.75}
+\setlength{\textfloatsep}{12pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}

@@ -1,0 +1,8 @@
+# Deployment from a fitted workflow model
+
+This secondary study was designed after the fixed-time epoch handover assay. Its policy class, checkpoints and seed range were fixed before viewing its test outputs.
+
+* Use only SC-WNPG as behavior with its frozen primary-study constants (bonus 0.1, step 50, V=10). Train 8,000 episodes with seeds 41001–41064 in the same five prespecified regimes as the handover study. Retain checkpoints at 1,000 and 8,000 without changing behavior or interacting again.
+* Compare the raw next SC policy (apply pending resets), independent per-state-action estimates with known admissible outcomes, and estimates pooled by the known workflow invariances. Both fitted policies use empirical type frequencies, a Beta(1/2,1/2) prior, identical known billing rules and unconstrained Dinkelbach planning. No environment reward means, transition probabilities, exact scenario frequencies, deployment rewards, or true oracle values enter the fit.
+* Primary endpoint: 8,000-task deployment efficiency. Secondary: 1,000-task efficiency, success, hard-task success, bill components and wins over the deterministic large-model benchmark. Estimate exact fresh-task performance, conditional on a policy trained on sampled data. Use pointwise paired Student t intervals over 64 independent training seeds for fitted minus raw and pooled minus unpooled. The five scenarios and two time points are reported whether favorable or adverse; no multiple-comparison adjustment or best-checkpoint selection.
+* The result describes the value of structural information during deployment in the designed workflow, conditional on its invariances and the visitation of a single behavior learner. It does not test a new regret bound or collect more training samples.

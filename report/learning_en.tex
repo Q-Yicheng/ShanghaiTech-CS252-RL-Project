@@ -1,0 +1,111 @@
+\section{Learning a route from sampled trajectories}
+\label{sec:learning}
+The network oracle knows how often each expert advances a task and how often submission succeeds. A learner observes these outcomes only for actions it actually takes. We give the ratio-control argument behind stage-two SC-WNPG, then specify the finite-state version used here. In this section $d_h$ denotes a one-stage bill including communication, $D_k$ the total bill for task $k$, and $\gamma$ the auxiliary variable called $\eta$ in the source theory. The actor step size is $\alpha$.
+
+\subsection{A fractional benchmark and one shared controller}
+Fix the architecture, tariff $\lambda$ and task mixture. For the comparison below $\pi^\star$ is the network's optimal unconstrained policy and $\rho^\star=R(\pi^\star)/D(\pi^\star)$. Network learning regret therefore measures the distance to a policy using the same feasible actions. For any fixed policy, positive bills imply $R(\pi)-\rho^\star D(\pi)\leq 0$, with equality at $\pi^\star$. Write $\Delta_K$ for the expected cumulative shortfall in this net return. Dividing by the average expected bill gives the exact identity
+\begin{align}
+ \Delta_K &=\sum_{k=1}^K \mathbb E[\rho^\star D_k-R_k],\notag\\
+ \mathcal R_K
+ &=K\left(\rho^\star-\frac{\sum_{k=1}^K\mathbb E R_k}{\sum_{k=1}^K\mathbb E D_k}\right)
+ =\frac{\Delta_K}{K^{-1}\sum_{k=1}^K\mathbb E D_k}
+ \ \leq\ \frac{\Delta_K}{C_0} .
+ \label{eq:sc-regret}
+\end{align}
+Here $C_0$ is a lower bound on every task bill. To see why $\Delta_K\geq0$, condition on the history before each task. The current rule for all possible types is a feasible policy family, and the next context is a fresh draw from the same mixture. Taking expectations preserves the net-return inequality. By contrast, the training curve averages the \emph{realized} ratio $\sum_k R_k/\sum_k D_k$ across replications. The last-policy curve evaluates a new task under a frozen, deployable policy. These are three different readouts of the same experiment.
+
+The tariff $\lambda$ is set externally in the bill. The internal price $q_k$ determines how strongly the actor discounts the entire bill at round $k$. Set $C_0=1$, $C_1=1.90+\lambda$ for the network: submission costs one unit, at most two calls cost $0.45$ each, and at most one handoff is billable. Initialize $Z_1=0$, $\gamma_0=1/C_1$ and $V=10$. Before taking any action form $q_k=Z_k/V$ and $w_k=1/(C_1\gamma_{k-1})$. Given returns $R_k,D_k$, let $S_k=Z_kD_k-VR_k$. The auxiliary step minimizes a linear objective with quadratic movement penalty over the feasible inverse-bill interval. Completing the square yields
+\begin{align}
+ I_\gamma&=[1/C_1,1/C_0],\qquad
+ \gamma_k=\arg\min_{u\in I_\gamma}
+ \left\{\frac{uS_k}{\gamma_{k-1}}+\frac{V^2}{2}(u-\gamma_{k-1})^2\right\}
+  =\Pi_{I_\gamma}\!\left(\gamma_{k-1}-\frac{S_k}{V^2\gamma_{k-1}}\right),\notag\\
+ Z_{k+1}&=\left[Z_k+D_k-1/\gamma_k\right]_+ .
+ \label{eq:sc-control}
+\end{align}
+The weight uses the previous auxiliary value and is predictable with respect to the current trajectory. The queue uses the new target $1/\gamma_k$. Since projection is at least the unprojected increment, $\sum_{k\leq K}(D_k-1/\gamma_k)\leq Z_{K+1}$. This bounds excess over the controller's own changing target; the hard message cap is imposed by the action mask. At an interior noise-free equilibrium with fixed policy and constant positive queue, the mean balance equations are $\mathbb E D=1/\gamma$ and $\mathbb E R=q\,\mathbb E D$. Feeding biased predicted totals $\mathbb E R+\epsilon_R,\mathbb E D-\epsilon_D$ into the same balance gives $(\mathbb E R+\epsilon_R)/(\mathbb E D-\epsilon_D)$ when its denominator is positive. These equilibrium calculations explain the price diagnostic; transient queues, boundary projections and changing policies can all move the observed price away from these values.
+
+\subsection{From net return to a contracted optimistic critic}
+Fix a round's predictable $(q_k,w_k)$, use the success reward bound $r_{\max}=1$, let $c_{\max}$ be the largest feasible single-action bill, and set
+\[
+ L=\frac{2}{C_0}+\frac{C_1-C_0}{V}
+ \left\lceil\frac{V}{C_0}\!\left(\frac1{C_0}-\frac1{C_1}\right)\right\rceil,
+ \qquad B_0=1+c_{\max}L,\qquad t_k=w_k/B_0 .
+\]
+\begin{equation}
+ \ell_{k,h}=t_k(1-r_h+q_k d_h),\qquad
+ \sum_{h=1}^{H}\ell_{k,h}=t_k(H-R_k+q_kD_k).
+ \label{eq:sc-shift}
+\end{equation}
+$L$ is the episode-bound price bound of source Eq.~(4.5) with $R_{\rm cap}=1$. The shift bounds the loss and makes low losses favorable for an optimistic minimizer. At fixed $(q_k,w_k)$, the difference between two policies' expected losses equals minus $t_k$ times their expected net-return difference. A task may submit after $\tau\leq H=3$ active stages. We give its remaining $H-\tau$ known absorbing stages zero physical reward and cost, and add their exact loss $(H-\tau)t_k$. Omitting those losses would replace $H$ by the policy-dependent $\tau$ in Eq.~\eqref{eq:sc-shift}, favoring earlier submission even at equal success and bill.
+
+In the source linear model (Sec.~4.3), reward, cost and transition share features $\phi$. A known constant is added to obtain $\chi$, and separate stationary reward and cost regressions are combined with the current $q_k,w_k$. This permits all previous observations to be evaluated under the current price. Regressing historical losses against features directly would mix different prices. The general critic freezes the width $\nu=\|\chi\|_{\Lambda_e^{-1}}$ for an epoch and contracts both its linear prediction and uncertainty adjustment by $g=\sigma(\log K-\beta_w\nu)$, where $\sigma(x)=1/(1+e^{-x})$. Thus rarely observed directions can receive strong contraction; the negative bonus expresses optimism for loss minimization. All backups evaluate the \emph{old} actor on earlier data.
+
+\paragraph{Exact replay in the two-call implementation.}
+Here one-hot features index feasible $x=(s,a)$ at a fixed type and stage. Let $X$ have one row $e_x^\top$ per past visit, $n_x$ count visits, $S_x^r,S_x^d$ be their observed signal sums, and $N_{xy}$ count successor $y$ including the terminal symbol. With ridge regularization one, for every bounded next-value vector $f$ (including a newly computed one),
+\begin{equation}
+ X^\top X=\operatorname{diag}(n_x),\qquad
+ \big[(I+X^\top X)^{-1}X^\top(f(y_i))_i\big]_x
+   =\frac{\sum_y N_{xy} f(y)}{1+n_x}.
+ \label{eq:sc-count}
+\end{equation}
+The numerator is the sum over precisely those rows with coordinate $x$. The same identity gives $\widehat r_x=S_x^r/(1+n_x)$ and $\widehat d_x=S_x^d/(1+n_x)$. The known constant in Eq.~\eqref{eq:sc-shift} stays exact. The successor weights sum to $n_x/(1+n_x)$, so this regularized operator need not be a probability kernel. With $n_{e,x}$ frozen at epoch start, the practical width is $\nu_x=(1+n_{e,x})^{-1/2}$, $\beta_w=4\beta\log(eK)$ and $g_x=\sigma(\log K-\beta_w\nu_x)$. For $h=H,\ldots,1$ compute
+\begin{align}
+ \widehat Q_h(s,a)
+ &=g_x\left[t_k(1-\widehat r_x+q_k\widehat d_x)
+ +\frac{\sum_y N_{xy}\widehat V_{h+1}(y)}{1+n_x}-\beta\nu_x\right],\notag\\
+ \widehat V_h(s)&=\sum_{a\in\mathcal A(s)}\pi_{k,h}(a\mid s)\widehat Q_h(s,a),\qquad
+ \widehat V_{h+1}(\mathrm{terminal})=(H-h)t_k .
+ \label{eq:sc-critic}
+\end{align}
+\subsection{One natural policy step and the order of operations}
+At state $s$ fix its full-support old distribution $\pi$ on feasible actions, and abbreviate $\widehat Q_h(s,a)$ as $Q_a$. Moving from $\pi$ to $p$ incurs the local objective $J(p)=\alpha\sum_a p_aQ_a+\sum_a p_a\log(p_a/\pi_a)$. Adding a multiplier $\xi(\sum_a p_a-1)$ gives $\alpha Q_a+\log(p_a/\pi_a)+1+\xi=0$. Exponentiating, then enforcing normalization yields the unique solution by strict convexity:
+\begin{equation}
+ p_a^+=\frac{\pi_a\exp(-\alpha Q_a)}
+               {\sum_{b\in\mathcal A(s)}\pi_b\exp(-\alpha Q_b)} .
+ \label{eq:sc-mirror}
+\end{equation}
+If $\widehat Q=\psi^\top v$ and $\pi_\theta\propto\exp(\psi^\top\theta)$, Eq.~\eqref{eq:sc-mirror} adds $-\alpha v$ to $\theta$. The source sets $\psi=g(\chi,\nu)$ and $v=(u,-\beta_b)$ for its linear prediction coefficient $u$ and bonus coefficient $\beta_b$. The score is $\psi-\mathbb E_\pi\psi$. Centering $\widehat Q$ at its state mean therefore gives the compatible advantage $(\psi-\mathbb E_\pi\psi)^\top v$. On the source's frozen surrogate MDP, the policy gradient for the surrogate total loss equals $Fv$, where $F$ is the second moment of the score under that surrogate's state-action occupancy. Consequently $v$ is a natural-gradient direction up to directions invisible to $F$. This identifies which objective admits the NPG interpretation; the true global ratio also involves the changing policy-dependent denominator. The implementation accumulates table logits for every feasible action of the visited type, including states absent from this trajectory.
+
+\paragraph{Algorithm 3. Sample-controlled routing on the finite workflow.}
+Inputs are the stage partition, feasible actions, the known bill bounds, $H=3$, total training tasks $K$, $(\beta,\alpha)$ and $V$. The outer loop processes one newly sampled task at a time.
+\begin{enumerate}[leftmargin=*,label=\textbf{\arabic*.}]
+\item Initialize type-stage counts $n,N,S^r,S^d$, frozen counts and all logits to zero. Initialize the controller as in Eq.~\eqref{eq:sc-control}. For each stage let $\ell_h^{\det}=\sum_x\log(1+n_x)$, with its frozen copy initially zero.
+\item At round $k$, observe the type $m$ and keep the pre-episode $(Z_k,\gamma_{k-1})$. If any stage for $m$ has $\ell_h^{\det}-\ell_{e,h}^{\det}\geq\log 2$, freeze counts and determinants of \emph{all} stages of $m$ and reset only that type's logits to zero. Zero initialization supplies the first uniform policy. Other types retain their statistics and actors.
+\item Take the masked softmax of those logits as $\pi_{k,h}$. Compute $q_k,w_k,t_k$, the frozen widths and contractions. Using only data from tasks $i<k$, back up Eq.~\eqref{eq:sc-critic} from the last stage, saving the entire critic.
+\item Starting at the initial state, draw actions from this saved policy; observe their rewards, bills and successors until submission. Set $R_k,D_k$ to trajectory totals. The remaining padding is analytic and adds no physical bill.
+\item For every stage and feasible state-action of $m$, add $-\alpha\widehat Q_h(s,a)$ to its logit once. Apply Eq.~\eqref{eq:sc-control} using actual $R_k,D_k$ and the saved pre-episode controller variables.
+\item For each observed transition $(x,r,d,y)$ increment $n_x,N_{xy}$ by one and add $r,d$ to the corresponding sums. Equivalently increment $\ell_h^{\det}$ by $\log(1+1/(1+n_x^{\rm old}))$. Repeat step~2. For the deployed next policy, apply any pending type-specific reset before reading out the logits.
+\end{enumerate}
+\paragraph{Replacing the inner optimizer or the price source.}
+To obtain the COLD comparator, keep the same data and action mask. In steps 2--3 drop the actor and epoch resets, and compute separate reward and bill values. Write $\widehat P f$ for Eq.~\eqref{eq:sc-count}, $b_x=\beta/\sqrt{1+n_x}$ and $J_h=H-h+1$. With zero terminal continuation use
+\begin{align*}
+ Q^r_h&=\Pi_{[0,J_h]}(\widehat r+\widehat P V^r_{h+1}+b_x),&
+ Q^d_h&=\Pi_{[0,J_hc_{\max}]}(\widehat d+\widehat P V^d_{h+1}-b_x),\\
+ \pi_h&=\mathrm{softmax}_{\mathcal A(s)}\!\left(\alpha(Q^r_h-q_kQ^d_h)\right),&
+ V_h^j&=\langle\pi_h,Q^j_h\rangle,\quad j\in\{r,d\}.
+\end{align*}
+In step 5, omit the logit update and feed $(V_1^r,V_1^d)$ at the initial state into the controller in place of $(R_k,D_k)$. The course comparator's lower clipping limit for cost is zero because of padding; its effective inverse temperature $\alpha$ absorbs $V$ from COLD Algorithm~1. Both methods report their observed bills and rewards during training. Two ablations retain the SC inner optimizer: SC-local gives each type its own queue and auxiliary variable; SC-no-price sets the critic's $q_k$ to zero while updating the shared controller and retaining its adaptive weight. Thus SC-no-price removes one specific term, and SC-local changes both the price and the weight.
+
+\subsection{Guarantee, computation and empirical protocol}
+The source theorem is for finite-horizon multi-task linear MDPs. Types and initial states are jointly i.i.d. across rounds, with a fixed conditional initial-state law for each type. The learner observes only the executed trajectory. The known normalized features represent both signals and the entire transition law exactly; the linear transition coefficient obeys $\|\mu f\|_2\leq\sqrt d\,\|f\|_\infty$ for all bounded $f$. Each physical step has bounded reward $0\leq r\leq r_{\max}$ and bounded bill $0<c_{\min}\leq d_h\leq c_{\max}$. The trajectory length is fixed, statistics use earlier trajectories, and the actor is determined before observing the initial state. In this setting the expected loss regret against $\pi^\star$ is the sum over rounds of the expected true loss of $\pi_k$ minus that of $\pi^\star$, evaluated at the same adaptive price and weight. If $B_{\rm PO}\geq0$ bounds that sum, the ratio-interface argument (source Theorem~4.10) gives
+\begin{equation}
+ \Delta_K\leq\frac{KB_L}{V}
+   +\frac{V}{2}\!\left[(1/C_0-1/C_1)^2+(\rho^\star)^2\right]
+   +\rho^\star(C_1-C_0)+\frac{C_1}{C_0}B_0 B_{\rm PO},
+ \label{eq:sc-interface}
+\end{equation}
+where $B_L$ is the bounded one-step drift constant of source Eq.~(4.82). The queue potential $Z_k^2/2$ and the auxiliary-variable squared distance telescope. The predictable factor $1/\gamma_{k-1}=C_1 w_k$ multiplying the net-return gap then yields a multiple of the inner loss regret through Eq.~\eqref{eq:sc-shift}. Thus the controller supplies an interface: bounding inner loss regret suffices to bound expected ratio regret by Eq.~\eqref{eq:sc-regret}. There is no episode-return prediction error in this realized-feedback drift term.
+
+Under the source confidence radii, actor step sizes, $V=H^2\sqrt K$ and failure parameter $(K+1)^{-2}$, a consequence of source Theorem~4.11, Eq.~(4.95), with $D_\phi=2(d+1)$, $M$ types and fixed signal bounds, is
+\begin{equation}
+ \mathcal R_K=\widetilde O\!\left(
+ H^2D_\phi^{3/2}\sqrt{MK}+H^{3/2}\sqrt{MD_\phi K}+H\sqrt K\right).
+ \label{eq:sc-source-rate}
+\end{equation}
+The square-root rate at fixed dimensions is for a ratio of expectations, without explicit dependence on state count. The source actor can use $d+2$ effective coefficients per type and stage; exact history replay can cost $O(K^2HA d^2)$ over training. The finite workflow instead uses one-hot coordinates, practical pilot-selected constants and known post-submit padding with zero step cost. We use Eq.~\eqref{eq:sc-interface} to explain why the actor and feedback terms were designed this way. Equation~\eqref{eq:sc-source-rate} supplies no finite-sample certificate for these course runs.
+
+For the actual dense implementation let $S=\sum_h S_h$ count active states over all stages, with at most $A$ actions per state. One replication stores $O(MSA(S+1))$ successor counts and $O(MSA)$ remaining policy and signal tables. For the current type the backward sweep costs $O(SA(S+1))$ per task, and appending a trajectory costs $O(H)$. The pre-generated random tape separately uses $O(KH)$ memory per replication. This favorable dependence on training length exploits repeated state identities; it trades off quadratic state storage. As a numerical check, \texttt{check\_learning.py} reconstructs the critic by dense ridge solves on complete past trajectories and independently reconstructs policies, prices and padded losses. All $64$ rounds agree, including $38$ initializations/resets and all three submission times.
+
+\paragraph{Fixed protocol.}
+At specialization $0.9$, tariff $0.15$ and mixture $(.35,.35,.30)$, each main algorithm received the same nine choices $\beta\in\{0.1,0.6,1.2\}$ and $\alpha\in\{1,10,50\}$. Mean realized cumulative efficiency at 3,000 tasks on four pilot seeds (301--304) selected $(0.1,50)$ for both methods, on the boundary of the grid. The two SC ablations inherited this choice. For the balanced and rare-hard $(.475,.475,.05)$ mixtures, the four methods ran for 8,000 tasks on 16 disjoint test seeds (901--916), producing 128 primary test runs plus 72 pilot runs. Common random tapes pair the task, action, transition and reward uniforms across methods even under divergent stopping. Training efficiency is measured on each realized trajectory stream. Final policies are evaluated by exact forward occupancy after pending resets. Student $t_{15}$ intervals use independent seeds, and contrasts use within-seed differences. Secondary frozen-parameter tests at tariffs $0.85$ and $0.90$, and a separate price-conflict scenario, examine transfer beyond the tuning setting.

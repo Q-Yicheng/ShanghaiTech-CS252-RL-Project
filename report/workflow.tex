@@ -1,0 +1,21 @@
+\subsection{\bi{One hard task, from trajectory to population metric}{从一道难题的轨迹推到总体指标}}
+\bi{Consider the following feasible rule for a hard task at $z=.9$: call A, submit if it fails to advance, and otherwise send the draft to B for one verification attempt before submitting. Both matched calls have progress probability $p=.45+.44(.9)=.846$. Denote the hard submission probabilities by $(s_0,s_1,s_2)=(.02,.17,.98)$. The three disjoint terminal paths have probabilities $(1-p),p(1-p),p^2$. Each successful transition moves the draft one level but the terminal success is drawn separately. Thus}
+{在 $z=.9$ 的难题上，考虑这样一条可行规则：先调 A，未推进便提交；若取得进展则将草稿发给 B 验证一次后提交。两次调用都与当前技能匹配，推进概率均为 $p=.45+.44(.9)=.846$。记三种进度的难题提交成功率为 $(s_0,s_1,s_2)=(.02,.17,.98)$。最终可能经过三条互斥路径，概率分别为 $(1-p),p(1-p),p^2$。推进成功只增加完成度，最终正确性另行采样。因此}
+\begin{align*}
+R_{H,\pi}&=(1-p)s_0+p(1-p)s_1+p^2s_2=.72662996,\\
+\mathbb E[N\mid H]&=1+p=1.846,\qquad \mathbb E[B\mid H]=p=.846,\\
+D_{H,\pi}(.15)&=1+.45(1+p)+.15p=1.9576.
+\end{align*}
+\bi{A successful draft followed by failed verification costs $1+.45+.45+.15=2.05$, even if the submitted answer is wrong. A first-call failure costs $1.45$. Neither path alone equals the expected bill. The ratio across tasks further weights each type by its arrival probability in both numerator and denominator. A success-per-call objective would omit submission and transfer costs and could rank these policies differently.}
+{草稿生成成功而验证未推进的单条路径，即便最后答错，也要花 $1+.45+.45+.15=2.05$。首轮失败后提交的路径只花 $1.45$。任何一条单独路径都不能代表期望账单。跨题型求效率时，还需分别在分子分母中按到达概率加权。若只计算每次调用的成功数，固定提交费与交接费都会遗漏，策略排名也可能改变。}
+\paragraph{\bi{Information and timing.}{信息与时序。}}
+\bi{At training time the router receives only its own selected action's progress signal, bill and terminal success. Unselected actions yield no counterfactual labels. The evaluator may integrate over the entire generative model to measure an already-fixed policy. Computing this integral inside training would grant oracle supervision. The structural decoder studied later has access to the public accounting and transition support and can pool counts for physically equivalent events; it still estimates their probabilities. In the noise extension the diagnostic replaces direct observation of first-call progress for every system.}
+{训练期间，路由器只能看到已执行动作的进度反馈、账单与终局成败；没有被选动作不会产生反事实标签。评估时可以在完整生成模型中精确积分来测量一个已经固定的策略。若将这个积分用于训练，相当于给了学习器额外的最优监督。后文的结构解码器已知公开计价和转移支持集，并可合并物理上等价的事件，其概率仍由样本估计。噪声扩展中，所有系统都以有误判的诊断替代真实的首轮进度观测。}
+\begin{center}\small
+\begin{tabularx}{.96\linewidth}{@{}lX@{}}\toprule
+\multicolumn{2}{@{}l}{\bfseries\bi{Simulator pseudocode: one arrival}{模拟器伪代码：一个任务的完整交互}}\\\midrule
+1 & \bi{Draw $m\sim p$, initialize $h=j=0$, last node empty, bill zero. If the router uses episode-level randomization, draw its policy component now.}{抽取 $m\sim p$；设 $h=j=0$、上一节点为空、账单清零。若路由按整轮随机化，在此选定本轮策略分量。}\\
+2 & \bi{Query the policy on the observable history and enforce the architecture mask, remaining calls and any hard quota.}{根据可观测历史查询策略，用架构动作掩码、剩余调用次数和适用的硬名额限制可选动作。}\\
+3 & \bi{On submit, charge one, draw $Y\sim\mathrm{Bernoulli}(s_{mj})$ and return the trace, $Y$, and the bill.}{若提交，收取一个单位费用，抽取 $Y\sim\mathrm{Bernoulli}(s_{mj})$，返回轨迹、$Y$ 和总账单。}\\
+4 & \bi{On a call, charge compute plus any transfer, sample a Bernoulli advance, update $(h,j,\ell)$, and emit the permitted observation. Return to step 2. At $h=2$ the only action is submit.}{若调用，收取计算费及适用的交接费，抽取一次伯努利推进，更新 $(h,j,\ell)$ 并输出允许观察的信号。回到第 2 步；$h=2$ 时只能提交。}\\\bottomrule
+\end{tabularx}\end{center}

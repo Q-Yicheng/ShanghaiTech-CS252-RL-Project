@@ -1,0 +1,58 @@
+\section{Extracting a deployment policy from the learned workflow}
+\label{sec:decode}
+The fixed-time handover study leaves open whether its limited improvement is a consequence of reusing actors that have forgotten some pre-reset learning. The training history still contains observations from all epochs. Can the router use the same interactions to fit a model and calculate a fresh deployment policy? We designed this secondary experiment after the handover results, fixed both variants, both checkpoints and all five settings before viewing the new seed outputs, and trained only SC-WNPG as the behavior policy. The fitting step adds model-based planning at deployment; the original trajectory and its cumulative bill are identical for the three readouts.
+
+\subsection{Public structure, unknown parameters and sufficient statistics}
+Each call can advance observable progress $j$ by zero or one, and the state records the chosen model as the most recent node. A call costs $0.45$ plus the public tariff for a handoff, and submission costs one. These support and billing rules are common to both fitted policies. The transition probabilities, probability of a successful submission and task mixture are unknown to both planners. No planner uses the specialist strength, the simulator's probability arrays, labels for unchosen actions, oracle policies or post-training observations.
+
+The \emph{unpooled} planner fits a separate call-success or submission-success probability for each feasible state-action pair and task type. The \emph{pooled} planner additionally knows two structural equalities from the workflow specification. For task type $m$, a call to node $a$ at progress $j$ advances with probability $p_{mja}$ regardless of stage and previous node. Submitting at progress $j$ succeeds with probability $u_{mj}$ regardless of which node produced the draft and when it was produced. These equalities do not constrain the tariff to stay constant across actions: billing still uses the previous node and the actual handoff.
+
+For any resulting group $g$ let $n_g$ count observations and $y_g$ count advances or successful submissions. A $\mathrm{Beta}(1/2,1/2)$ prior with a Bernoulli likelihood gives posterior $\mathrm{Beta}(y_g+1/2,n_g-y_g+1/2)$ and fitted probability
+\begin{equation}
+  \widehat\theta_g=(y_g+1/2)/(n_g+1),\qquad
+  \widehat\omega_m=\#\{\text{tasks of type }m\}/K .
+  \label{eq:decode-est}
+\end{equation}
+Here $\widehat\omega$ estimates the arrival mixture from initial-state visits. Empty groups receive $1/2$. For the two-call network there are 11 possible active states. Each type has 11 submission groups and 10 call groups before pooling; afterward it has three submission and four call groups. Thus the two fits use 63 and 21 Bernoulli parameters across three types. Both use the same two degrees of freedom for the arrival mixture. Estimates are used as a single plug-in model, without a posterior exploration bonus.
+
+\paragraph{Algorithm 4. Empirical model extraction at a deployment checkpoint.}
+\begin{enumerate}[leftmargin=*,label=\textbf{\arabic*.}]
+\item Freeze the SC trajectory counts, totals of submission rewards, successor counts and checkpoint logits. For the raw deployment readout, apply any pending resets before taking the masked softmax.
+\item Select the prespecified grouping, count a call as an advance if its successor has progress $j+1$, and count a submission as a success if its observed reward was one. Fit Eq.~\eqref{eq:decode-est}.
+\item Construct a finite model $\widehat M$. At a call place mass $\widehat p$ on $(h+1,j+1,a)$ and $1-\widehat p$ on $(h+1,j,a)$. At submission set the expected reward to $\widehat u$ and terminate. Use the known physical costs, handoff indicator and feasible actions in every state.
+\item Initialize $q=0$. Solve the finite-horizon Bellman recursion for $\widehat r-q d$ from the terminal stage; choose the first maximizing feasible action on a tie. Evaluate the resulting policy's $(\widehat R,\widehat D)$ under $\widehat M,\widehat\omega$. Stop when $|\widehat R-q\widehat D|\leq10^{-12}$, otherwise set $q\gets\widehat R/\widehat D$ and repeat. Deploy this policy without modifying the behavior learner or acquiring new data.
+\end{enumerate}
+In a finite policy class with positive bills, each nonterminal Dinkelbach step strictly increases $q$ when initialized at zero. There are finitely many deterministic policies and therefore finitely many candidate ratios. The root is the largest achievable ratio of the fitted model. Approximate numerical root tolerance adds at most its magnitude divided by the minimum task bill, here one. For scoring only, exact forward occupancy under the true simulator integrates the conditional distribution of a fresh task. This removes deployment Monte Carlo noise while preserving uncertainty from the training samples.
+
+\subsection{A finite-horizon perturbation bound}
+Consider any fitted model on the same support with the same action mask and pricing function. Let $e_0=\|\omega-\widehat\omega\|_{\rm TV}$ be the discrepancy in task mix, $e_p$ the largest absolute call-advance probability error across legal calls, and $e_r$ the largest absolute submission-mean error. Both true and fitted bills lie in $[1,C_1]$, where $C_1=1.90+\lambda$. The following bound is conditional on the fitted probabilities, and applies to both estimators:
+\begin{equation}
+ \sup_\pi|\rho_M(\pi)-\rho_{\widehat M}(\pi)|
+ \leq E:=e_r+C_1\min\{1,e_0+2e_p\},\qquad
+ \rho_M^\star-\rho_M(\widehat\pi)\leq 2E
+ \label{eq:decode-stability}
+\end{equation}
+for an exact fitted optimum $\widehat\pi$. To prove it, couple the initial types optimally. If types agree, share action draws while histories agree and share uniform random numbers for each Bernoulli progress event. At most two calls occur; the probability of any divergence before submission is at most $\delta=\min(1,e_0+2e_p)$. On matching paths the conditional terminal rewards differ by at most $e_r$ and the bill is identical. On diverging paths they differ by at most 1 and $C_1-1$, respectively. Thus $|R-\widehat R|\leq e_r+\delta$ and $|D-\widehat D|\leq(C_1-1)\delta$. Since $D\geq1$ and $\widehat R/\widehat D\leq1$, subtracting the two ratios gives the first inequality. Apply it at the true and the fitted optimal policies and use $\rho_{\widehat M}(\pi^\star)\leq\rho_{\widehat M}(\widehat\pi)$ to obtain the second. With a numerical fitted optimizer add its optimization tolerance. This deterministic comparison covers policies chosen after fitting because the bound is uniform. It does not infer $e_p,e_r$ from the smallest visit count. Sparse action groups and any violation of a pooling equality can dominate the supremum. For example, if the identity of the first expert affects verification even at equal observed progress, pooling its outcomes would introduce a modeling error.
+
+\subsection{Paired test across fresh training histories}
+We fixed seeds 41001--41064 in each of the five existing settings and used the same frozen SC hyperparameters. Each of the 320 training runs supplied all three readouts at 1,000 and 8,000 episodes. Quantities in Table~\ref{tab:decode-test} are exact expected deployment efficiencies for the resulting policies, averaged over seeds. Intervals use paired, pointwise Student $t_{63}$ differences. The 8,000-task endpoint was primary; both checkpoints and all settings are shown.
+\begin{table}[htbp]\centering\small
+\caption{Successes per unit bill by training regime. $U$ is unpooled, $P$ pooled. The last column gives the paired difference and its pointwise 95\% interval half-width.}\label{tab:decode-test}
+\begin{tabular}{lrrrrr}\toprule
+Setting & Tasks & Raw SC & $U$ & $P$ & $P-\mathrm{raw}$\\\midrule
+Cheap & 1000 & 0.40010 & 0.41190 & 0.41217 & $0.01207\pm 0.00527$\\
+$\lambda=0.85$ & 1000 & 0.28391 & 0.31261 & 0.31373 & $0.02983\pm 0.00581$\\
+$\lambda=0.90$ & 1000 & 0.27195 & 0.30796 & 0.31023 & $0.03828\pm 0.00721$\\
+Rare hard & 1000 & 0.40952 & 0.42627 & 0.42630 & $0.01678\pm 0.00641$\\
+Price conflict & 1000 & 0.23003 & 0.25930 & 0.26087 & $0.03084\pm 0.00552$\\
+\midrule
+Cheap & 8000 & 0.41045 & 0.41221 & 0.41224 & $0.00178\pm 0.00229$\\
+$\lambda=0.85$ & 8000 & 0.30793 & 0.31378 & 0.31380 & $0.00587\pm 0.00324$\\
+$\lambda=0.90$ & 8000 & 0.30657 & 0.31024 & 0.31041 & $0.00384\pm 0.00194$\\
+Rare hard & 8000 & 0.42409 & 0.42632 & 0.42634 & $0.00226\pm 0.00283$\\
+Price conflict & 8000 & 0.25773 & 0.26142 & 0.26191 & $0.00418\pm 0.00147$\\
+\bottomrule\end{tabular}\end{table}
+At tariff $0.85$, the $8{,}000$-task pooled policy beat the optimized large model's $0.31208$ in all 64 replications, compared to 45/64 for the original SC policy. The mean success probability increased from $0.5862$ to $0.7011$, and the mean bill \emph{also} increased, from $1.8994$ to $2.2339$. The planner used its budget to achieve more successful completions per unit spent. At tariff $0.90$, pooled planning improved efficiency to $0.31041$, but the network oracle itself only reached $0.31099$; zero fitted policies beat the generalist. The price boundary still limits the deployment gain.
+
+Most of the difference from raw SC was available to an unpooled planner. At 8,000 tasks, pooling added $0.00002\pm0.00011$ over unpooled at tariff $0.85$. Its advantage was easier to detect at 1,000 tasks: $0.00112\pm0.00083$ at $0.85$ and $0.00227\pm0.00114$ at $0.90$. Under the rare-hard mix, after 1,000 tasks a mean of 3.34 unpooled groups per seed had never been sampled, compared to zero pooled groups. Yet the pooled advantage there was only $0.00003\pm0.00015$. Better coverage of conditional events need not materially change the best policy for the aggregate mixture. In the cheap and rare settings the 8,000-task pooled-minus-raw intervals also cross zero. These paired comparisons isolate the incremental value of the workflow equalities; the improvement relative to raw SC includes the effect of fitting a model, using public billing and re-optimizing over all feasible policies.
+\resultfigure{decode}{Deployment after empirical model extraction. Left: count of seeds beating the optimized large model at tariff $0.85$. Right: paired efficiency gain of pooling over separate state-action fits, multiplied by 1,000, with pointwise 95\% interval half-widths.}{根据经验模型规划后的部署表现。左图为单价 $0.85$ 时超过最优大模型的种子数。右图给出两种样本量下合并相对逐状态动作估计的配对效率增量（放大 1,000 倍），并列出逐项 95\% 区间半宽。}

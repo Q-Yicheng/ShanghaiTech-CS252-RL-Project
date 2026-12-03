@@ -1,0 +1,11 @@
+\section*{\bi{Sources and reproduction}{资料来源与复现}}
+\begin{enumerate}[leftmargin=*,label={[\arabic*]}]
+\item \emph{Lyapunov-Driven Optimistic Learning for Online Scheduling with Multi-Stage Tasks} (COLD), \bi{supplied group manuscript, Algorithm 1, Theorem 1 and Sec.~6.}{项目组提供的原稿，算法 1、定理 1 与第 6 节。}
+\item \bi{\emph{Long-term reward-to-cost optimization in multi-task linear MDPs}, supplied theory manuscript}{《多任务线性 MDP 中的长期奖励成本比值优化》，项目组理论文稿} (\texttt{main.pdf}), \bi{Secs.~3--5 and Theorem~4.11.}{第 3--5 节、定理 4.11。}
+\item \texttt{SC-WNPG\_experiments\_preview.pdf}, \bi{supplied AgentFlow study, Table~1 and Appendix~A.1.}{前期 AgentFlow 模拟研究，表 1 与附录 A.1。}
+\item \emph{SC-WNPG under a Symmetric Protocol: Experimental Evaluation Report}, \bi{supplied Report~1, Secs.~2--4 and Tables~4, 8, 12.}{项目组实验报告，第 2--4 节及表 4、8、12。}
+\item W. Dinkelbach (1967), On Nonlinear Fractional Programming. \emph{Management Science} 13(7), 492--498. \href{https://doi.org/10.1287/mnsc.13.7.492}{doi:10.1287/mnsc.13.7.492}.
+\item A. Charnes and W. W. Cooper (1962), Programming with Linear Fractional Functionals. \emph{Naval Research Logistics Quarterly} 9, 181--186. \href{https://doi.org/10.1002/nav.3800090303}{doi:10.1002/nav.3800090303}.
+\end{enumerate}
+\bi{The accompanying archive contains source, per-seed measurements, exact scenario grids, plots and build instructions in \texttt{README.md}. Run \texttt{make reproduce} from the extracted project with the listed dependencies. Infeasible cases are explicitly marked in CSV. The two reports share the same numerical tables and both sets of figures derive from the same records.}
+{随附压缩包包含源码、按种子保存的观测、精确求解网格和图表，复现说明在 \texttt{README.md}。准备好所列依赖后，从解压后的项目根目录运行 \texttt{make reproduce}。CSV 显式标记不可行结果；两份报告共用实验数据表，两种语言的图表均来自同一批记录。}

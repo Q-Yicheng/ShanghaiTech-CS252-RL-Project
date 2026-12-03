@@ -1,0 +1,230 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+\usepackage{amsmath,amssymb,tikz}
+\usetikzlibrary{arrows.meta,calc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\definecolor{navy}{HTML}{102C3D}
+\definecolor{sea}{HTML}{006B70}
+\definecolor{aqua}{HTML}{95E0CC}
+\definecolor{sand}{HTML}{FAF7EE}
+\definecolor{terra}{HTML}{A74418}
+\definecolor{clay}{HTML}{F6B181}
+\definecolor{slate}{HTML}{46606C}
+\definecolor{rulegray}{HTML}{C1CDCA}
+\definecolor{mist}{HTML}{E3EFEB}
+\setbeamercolor{normal text}{fg=navy,bg=sand}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{headline}{}\setbeamertemplate{footline}{}
+\IfFileExists{report/authors.tex}{\input{report/authors.tex}}{\InputIfFileExists{../report/authors.tex}{}{}}
+\providecommand{\CourseAuthors}{}\providecommand{\CourseContributions}{}\author{\CourseAuthors}
+\newcommand{\type}[2]{\fontsize{#1}{#2}\selectfont}
+\newcommand{\bartext}[1]{{\type{10}{13}\bfseries\color{sea}#1}}
+\newcommand{\bodytxt}[1]{{\type{12}{15}\selectfont #1}}
+\newcommand{\smalltxt}[1]{{\type{9.5}{12}\selectfont #1}}
+\newcommand{\puttxt}[4]{\node[anchor=north west,inner sep=0pt,text width=#3cm,align=left] at (#1,#2) {#4};}
+\newcommand{\centerat}[4]{\node[inner sep=0pt,text width=#3cm,align=center] at (#1,#2) {#4};}
+\newcommand{\segment}[4]{\draw[rulegray,line width=.45pt] (#1,#2)--(#3,#4);}
+\newcommand{\tip}[2]{\fill[mist] (0,7.13) rectangle (16,8.44);\puttxt{.76}{7.46}{3.05}{\bartext{#1}}\puttxt{4.00}{7.34}{11.16}{\smalltxt{#2}}}
+\newcommand{\heading}[2]{\puttxt{.73}{.38}{14.6}{{\type{9.2}{11}\bfseries\color{sea}#1}}\puttxt{.7}{.92}{14.8}{{\type{19}{21}\bfseries #2}}}
+\newcommand{\foot}{\segment{.73}{8.50}{15.25}{8.50}\puttxt{.73}{8.60}{12}{{\type{7.2}{8}\color{slate}SI252 Reinforcement Learning \enspace / \enspace Networked Model Collaboration}}\puttxt{14.05}{8.60}{1.2}{{\raggedleft\type{7.2}{8}\color{slate}\insertframenumber\,/\,\inserttotalframenumber\par}}}
+\newenvironment{canvas}{\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)},x=1cm,y=-1cm,>=Stealth,every node/.style={text=navy}]}{\end{tikzpicture}}
+\newcommand{\slidefig}[4]{\node[anchor=north west,inner sep=0] at (#1,#2){\IfFileExists{figures/#3.pdf}{\includegraphics[width=#4cm]{figures/#3.pdf}}{\includegraphics[width=#4cm]{../figures/#3.pdf}}};}
+\newcommand{\station}[5]{\fill[#4] (#1,#2) circle (.51); \centerat{#1}{#2}{1}{{\type{14}{15}\bfseries\color{white}#3}}\centerat{#1}{#2+0.98}{2.7}{\smalltxt{#5}}}
+\hyphenpenalty=10000\exhyphenpenalty=10000\begin{document}
+% The talk track and data references are given in speaker-notes.md.
+\begin{frame}[plain]\begin{canvas}
+\fill[navy] (0,0) rectangle (16,9);
+\puttxt{.85}{.63}{14}{{\type{10}{12}\bfseries\color{aqua}SI252 Reinforcement Learning}}
+\puttxt{.80}{1.65}{12.9}{{\type{27}{30}\bfseries\color{white}When does a network of\\small specialists beat\\a single large model?}}
+\puttxt{.86}{5.42}{9.8}{{\type{13}{17}\color{aqua}A two-call routing experiment with priced handoffs and measurable service requirements.}}
+\draw[aqua,line width=1.5pt,->] (11.84,6.84)--(13.25,5.58);
+\draw[aqua,line width=1.5pt,->] (13.75,5.72)--(14.61,6.93);
+\foreach \x/\y/\t in {11.45/7.13/A,13.50/5.35/B}{\fill[aqua] (\x,\y) circle (.38);\centerat{\x}{\y}{.8}{{\type{13}{15}\bfseries\color{navy}\t}}}
+\draw[white,line width=1pt] (14.84,7.23) circle (.34);
+\centerat{14.84}{7.24}{1}{{\color{white}$\checkmark$}}
+\ifx\CourseAuthors\empty\else\puttxt{.86}{8.12}{12}{{\color{white}\small\insertauthor}}\fi
+\end{canvas}\end{frame}
+\begin{frame}[plain]\begin{canvas}
+\heading{The routing decision}{A draft is ready. Who should verify it?}
+\station{1.90}{3.62}{A}{sea}{Draft expert}
+\draw[navy,->,thick] (2.50,3.62)--(4.55,3.62);
+\centerat{5.60}{3.63}{2.3}{\bodytxt{Observe\\progress}}
+\draw[sea,->,thick] (6.80,3.50)--(8.58,2.72);
+\draw[slate,->,thick] (6.80,3.80)--(8.58,4.94);
+\puttxt{8.82}{2.40}{6.1}{{\type{15}{17}\bfseries\color{sea}Hand off to B}\par\smalltxt{Verifier call + one message}}
+\puttxt{8.82}{4.67}{6.0}{{\type{15}{17}\bfseries Keep the task}\par\smalltxt{Call A again, or submit now}}
+\tip{Control}{Every architecture sees the same task and gets at most two calls. A locked router may choose A or B first but must keep that expert.}\foot
+\end{canvas}\end{frame}
+\begin{frame}[plain]\begin{canvas}
+\heading{Controlled simulator}{Specialization changes the value of the second call}
+\puttxt{.78}{2.16}{7}{\bartext{Probability of advancing one level} \par\bodytxt{On an A-first task at $z=0.9$}}
+\foreach \y/\val/\who/\paint in {3.54/.916/Matched expert/sea,4.49/.187/Mismatched expert/terra,5.44/.830/Large model/slate}{%
+\puttxt{.8}{\y-.2}{3.6}{\smalltxt{\who}}\fill[\paint] (4.14,\y-.12) rectangle ({4.14+4.6*\val},\y+.12);\puttxt{4.3+4.6*\val}{\y-.21}{1.2}{\smalltxt{\val}}}
+\segment{9.9}{2.24}{9.9}{6.5}
+\puttxt{10.25}{2.35}{4.55}{\bartext{Task and cost model}\par\vspace{.18cm}\bodytxt{A-first, B-first, hard\\[2mm]Small call: 0.45\\Large call: 0.72\\Submit: 1.00\\Handoff: $\lambda$}}
+\tip{Task dynamics}{Calls can advance progress from 0 to 1 to 2. A-first tasks favor A at level 0 and B at level 1. Submission success depends on type and attained level.}\foot
+\end{canvas}\end{frame}
+\begin{frame}[plain]\begin{canvas}
+\heading{Efficiency criterion}{A handoff has a break-even price}
+\puttxt{.8}{2.15}{14.35}{\bodytxt{For a fixed network policy, let $R$ be success, $C$ compute and $B>0$ messages, all in expectation per task. The large model delivers $\rho_L$ successes per cost unit.}}
+\centerat{8.0}{4.44}{14.8}{{\type{24}{28}$\displaystyle\frac{R}{C+\lambda B}>\rho_L\quad \Longleftrightarrow\quad \lambda<\frac{R/\rho_L-C}{B}.$}}
+\puttxt{8.65}{5.63}{6.45}{\bartext{Compute-cost margin per message}}
+\draw[sea,line width=.85pt,->] (11.2,5.53)--(11.81,5.01);
+\tip{Adaptive router}{Policies can change with the fee. The advantage has the sign of $\max_\pi[\,R_\pi-\rho_L(C_\pi+\lambda B_\pi)\,]$, a nonincreasing function of the fee.}\foot
+\end{canvas}\end{frame}
+\begin{frame}[plain]\begin{canvas}
+\heading{Exact oracle \ / \ perfect progress information}{More complementary skills can justify a higher fee}
+\slidefig{.6}{2.13}{phase}{9.85}
+\puttxt{10.72}{2.47}{4.65}{\bartext{At $z=0.90$}\par {\type{28}{32}\bfseries\color{sea}0.875}\par\smalltxt{Optimized break-even price per handoff.}}
+\puttxt{10.72}{4.81}{4.62}{\smalltxt{At $z\le0.30$ on this grid, the network loses even when messages are free.}}
+\tip{How computed}{Backward induction solves each trial net reward $r-q(c+\lambda b)$. Iterating $q$ to zero maximized surplus gives the exact optimal efficiency.}\foot
+\end{canvas}\end{frame}
+\begin{frame}[plain]\begin{canvas}
+\heading{Handoff control \ / \ $z=0.9$, $\lambda=0.15$}{Allowing a switch changes the winner}
+\bartext{}\puttxt{.85}{2.14}{14}{\bartext{Expected correct submissions per cost unit}}
+\foreach \y/\v/\sys/\paint in {3.33/.2656/Locked experts/slate,4.47/.3121/Large model/terra,5.61/.4122/Small network/sea}{%
+\puttxt{.85}{\y-.24}{3.65}{\bodytxt{\sys}}\fill[\paint] (4.45,\y-.21) rectangle ({4.45+19.1*\v},\y+.21);\puttxt{4.73+19.1*\v}{\y-.27}{1.70}{{\type{14}{15}\bfseries\color{\paint}\v}}}
+\tip{Quality and cost}{The network also improves success from 0.747 to 0.830 and reduces mean cost from 2.392 to 2.013 relative to the large model. It uses 0.895 messages per task.}\foot
+\end{canvas}\end{frame}
+\begin{frame}[plain]\begin{canvas}
+\heading{Service-level constraint}{The cheaper system depends on the handoff fee}
+\puttxt{.8}{2.05}{14.4}{\bodytxt{Require both overall success $\ge 0.7466$ and hard-task success $\ge 0.6298$; minimize expected cost for each system.}}
+\puttxt{.8}{3.32}{5.8}{\bartext{Small network vs. large model}}
+\centerat{4.63}{4.79}{6.0}{{\type{27}{30}\bfseries\color{sea}$-20.9\%$}}
+\centerat{11.36}{4.79}{6.0}{{\type{27}{30}\bfseries\color{terra}$+0.8\%$}}
+\centerat{4.63}{5.84}{6.1}{\bodytxt{Fee 0.15\quad /\quad cost 1.892}}
+\centerat{11.36}{5.84}{6.1}{\bodytxt{Fee 0.90\quad /\quad cost 2.412}}
+\draw[rulegray,line width=.75pt,->] (7.25,4.84)--(8.85,4.84);
+\tip{Feasibility}{The large-model minimum is 2.392 at both fees. The locked router cannot satisfy both floors. These costs come from occupancy-measure linear programs.}\foot
+\end{canvas}\end{frame}
+\begin{frame}[plain]\begin{canvas}
+\heading{Communication budget \ / \ mean handoffs per 100 tasks}{Matching service takes 4.6 times as many handoffs}
+\puttxt{.83}{2.05}{14.4}{\bodytxt{Hold the tariff at 0.15. Tighten the average number of permitted handoffs.}}
+\foreach \i in {0,...,99}{\pgfmathsetmacro{\xx}{1.05+.223*mod(\i,25)}\pgfmathsetmacro{\yy}{3.25+.29*int(\i/25)}\fill[rulegray] (\xx,\yy) circle (.088);}
+\foreach \i in {0,...,12}{\fill[sea] ({1.05+.223*\i},3.25) circle (.088);}
+\fill[sea] ({1.05+.223*13},3.25) circle (.063);
+\foreach \i in {0,...,99}{\pgfmathsetmacro{\xx}{8.83+.223*mod(\i,25)}\pgfmathsetmacro{\yy}{3.25+.29*int(\i/25)}\fill[rulegray] (\xx,\yy) circle (.088);}
+\foreach \i in {0,...,61}{\fill[terra] ({8.83+.223*mod(\i,25)},{3.25+.29*int(\i/25)}) circle (.088);}
+\fill[terra] ({8.83+.223*12},3.83) circle (.051);
+\puttxt{.97}{4.65}{6.45}{{\type{23}{26}\bfseries\color{sea}13.5}\par\bodytxt{To equal the large model's efficiency.}}
+\puttxt{8.76}{4.65}{6.55}{{\type{23}{26}\bfseries\color{terra}62.3}\par\bodytxt{To match both service floors within the large model's cost.}}
+\tip{At a cap of 25}{The efficiency-optimal network scores 0.346 vs. 0.312 for the large model, but its overall success is 0.563 vs. 0.747. The large model's service targets are infeasible.}\foot
+\end{canvas}\end{frame}
+\begin{frame}[plain]\begin{canvas}
+\heading{A hard quota across successive tasks}{Short windows need more handoffs per task}
+\puttxt{.81}{2.12}{14.36}{\bodytxt{At $\lambda=0.85$, the long-run mean threshold is 24.6 handoffs per 100 tasks. In a finite window, unused capacity expires and future task types are unknown.}}
+\foreach \x/\big/\sub in {2.77/{4 of 10}/{40\%},7.97/{28 of 100}/{28\%},13.12/{127 of 500}/{25.4\%}}{
+\centerat{\x}{4.31}{4.62}{{\type{20}{24}\bfseries\color{sea}\big}}\centerat{\x}{5.28}{4.08}{\bodytxt{\sub\ of tasks}}}
+\segment{5.32}{3.75}{5.32}{5.74}\segment{10.57}{3.75}{10.57}{5.74}
+\tip{Token budget}{Each fraction is the smallest hard token budget giving positive expected surplus over the large model. Dynamic programming conditions on remaining jobs and tokens.}\foot
+\end{canvas}\end{frame}
+\begin{frame}[plain]\begin{canvas}
+\heading{Noisy progress signal \ / \ exact Bayesian routing}{Weakening the signal can reverse an oracle win}
+\puttxt{.82}{2.18}{7.45}{\bartext{Moderate specialization ($z=0.5$)}\par\smalltxt{Success per cost unit at fee 0.15}}
+\puttxt{8.72}{2.18}{6.54}{\bartext{Strong specialization ($z=0.9$)}\par\smalltxt{Same fee; progress hidden}}
+\segment{8.22}{2.15}{8.22}{6.55}
+\centerat{2.67}{4.12}{3.63}{{\type{22}{26}\bfseries\color{sea}0.329}}
+\centerat{6.22}{4.12}{3.63}{{\type{22}{26}\bfseries\color{terra}0.307}}
+\draw[slate,->,thick] (3.96,4.13)--(4.82,4.13);
+\centerat{2.67}{5.13}{3.60}{\smalltxt{Perfect signal\\large: 0.312}}
+\centerat{6.22}{5.13}{3.58}{\smalltxt{25\% bit-flip rate\\large: 0.309}}
+\puttxt{8.73}{3.52}{6.12}{{\type{17}{20}\bfseries 0.396 vs. 0.309}\par\vspace{.18cm}\bodytxt{Even a preplanned specialist order can beat the blind large model.}}
+\tip{Observation control}{The first-call progress bit is flipped with the same probability for both systems. At moderate specialization and fee 0.15, the exact break-even error rate is 21.8\%.}\foot
+\end{canvas}\end{frame}
+\begin{frame}[plain]\begin{canvas}
+\heading{Online routing}{Two learners estimate the value of another call}
+\puttxt{.80}{2.27}{6.94}{\bartext{COLD}\par\vspace{.16cm}\bodytxt{Plan with optimistic rewards and lower cost estimates. Update the global price using those estimated values.}}
+\segment{7.92}{2.18}{7.92}{5.75}
+\puttxt{8.24}{2.27}{6.82}{\bartext{SC-WNPG}\par\vspace{.16cm}\bodytxt{Use realized rewards and costs to update the price. Evaluate the actor on contracted features; accumulate one KL policy step per arriving task.}}
+\puttxt{.82}{6.03}{14.4}{\smalltxt{These course implementations use one-hot features. SC-WNPG starts a fresh actor when a type's uncertainty statistics cross an epoch boundary.}}
+\tip{Training protocol}{Each main method gets nine settings on four pilot seeds. Freeze the choices, train for 8,000 tasks on paired seeds, then score the deployment policy by exact evaluation.}\foot
+\end{canvas}\end{frame}
+\begin{frame}[plain]\begin{canvas}
+\heading{Balanced task mix \ / \ $z=0.9$, $\lambda=0.15$}{Training efficiency and final-policy quality diverge}
+\puttxt{.82}{2.12}{7.10}{\bartext{During 8,000 tasks}\par\bodytxt{Realized cumulative efficiency}}
+\puttxt{8.45}{2.12}{6.70}{\bartext{After 8,000 tasks}\par\bodytxt{Exact final-policy efficiency}}
+\segment{7.92}{2.10}{7.92}{6.48}
+\puttxt{.82}{3.64}{6.4}{{\type{21}{25}\bfseries\color{sea}0.4026}\quad\smalltxt{SC-WNPG}\par\vspace{.20cm}{\type{21}{25}\bfseries\color{terra}0.4096}\quad\smalltxt{COLD}}
+\puttxt{8.45}{3.64}{6.4}{{\type{21}{25}\bfseries\color{sea}0.4121}\quad\smalltxt{SC-WNPG}\par\vspace{.20cm}{\type{21}{25}\bfseries\color{terra}0.4117}\quad\smalltxt{COLD}}
+\puttxt{8.46}{6.0}{6.5}{\smalltxt{Network oracle: 0.4122}}
+\tip{Paired differences}{SC-WNPG minus COLD, 95\% intervals over 16 seeds: cumulative $[-0.0075,-0.0064]$; final policy $[0.0001,0.0007]$.}\foot
+\end{canvas}\end{frame}
+\begin{frame}[plain]\begin{canvas}
+\heading{Near break-even \ / \ $z=0.9$, $\lambda=0.85$}{Most SC-WNPG seeds win. The mean falls short.}
+\puttxt{.82}{2.12}{14.50}{\bodytxt{The network oracle scores 0.3144. The dashed line marks the large-model oracle at 0.3121.}}
+% Vertical offsets separate observations with nearly identical exact policy ratios.
+\draw[slate,thin] (1.1,5.55)--(11.94,5.55);
+\foreach \x/\lab in {.26/.26,.28/.28,.30/.30,.31/.31}{\draw[slate] ({1.1+176*(\x-.255)},5.55)--++(0,.13);\centerat{{1.1+176*(\x-.255)}}{5.92}{1.2}{\smalltxt{\lab}}}
+\draw[terra,line width=1pt,dashed] ({1.1+176*(.312077-.255)},3.02)--++(0,2.53);
+\foreach \x/\j in {.31316/1,.30832/1,.31317/2,.31277/2.8,.31279/3.7,.31358/4.7,.31317/3,.31282/1.4,.31282/1.9,.30873/2,.31282/4.8,.30884/3,.27905/1,.25969/1,.31295/5.5,.31318/3.9}{\fill[sea] ({1.1+176*(\x-.255)},{5.55-.39*\j}) circle (2.05pt);}
+
+\puttxt{1.10}{6.31}{8.5}{\smalltxt{Final exact efficiency, 16 independently trained actors}}
+\puttxt{12.74}{3.01}{2.51}{{\type{18}{20}\bfseries\color{sea}11/16}\par\smalltxt{beat large}}
+\puttxt{12.74}{4.67}{2.58}{{\type{15}{18}\bfseries 0.3067}\par\smalltxt{mean}}
+\tip{Fee transfer}{With the same frozen tuning, COLD wins in 14/16 seeds at 0.85. At 0.90 even the optimized network loses, and neither learner wins in any seed.}\foot
+\end{canvas}\end{frame}
+\begin{frame}[plain]\begin{canvas}
+\heading{Deployment diagnostic}{A newly reset actor may be a poor final policy}
+\puttxt{.83}{2.02}{14.30}{\bodytxt{In the two lowest-scoring runs, the hard-task actors had just 19 and 1 updates since the last reset. Their hard-task success was 0.078 and 0.213.}}
+\draw[slate,->,line width=1pt] (1.25,5.13)--(14.78,5.13);
+\fill[sea] (1.55,4.92) rectangle (6.41,5.10);
+\fill[terra] (6.42,4.92) rectangle (10.16,5.10);
+\draw[terra,line width=1.25pt] (6.42,4.33)--(6.42,5.44);
+\draw[navy,line width=1.25pt] (10.16,4.33)--(10.16,5.44);
+\puttxt{1.52}{5.55}{4.1}{\smalltxt{Previous epoch's actor}}
+\centerat{6.42}{3.96}{3.0}{\bartext{Actor reset}}
+\centerat{10.16}{3.96}{3.7}{\bartext{Deployment}}
+\puttxt{7.15}{5.55}{6.1}{\smalltxt{Current actor has few observations}}
+\tip{Handover}{At deployment, mix the current and previous actors by type. After $n$ new-epoch updates and $N$ total visits, select the current actor with probability $\min(1,n/\lceil\sqrt N\rceil)$.}\foot
+\end{canvas}\end{frame}
+\begin{frame}[plain]\begin{canvas}
+\heading{Event-conditioned study \ / \ 32 fresh seeds}{Handover helps at the instant of a hard-task reset}
+\puttxt{.83}{2.08}{14.3}{\bodytxt{At fee 0.85, evaluate each SC-WNPG run at its first hard-task actor reset after 6,000 tasks. All 32 runs have an eligible event by 8,000.}}
+\puttxt{1.03}{3.68}{6.68}{\bartext{Read the new actor immediately}\par\vspace{.13cm}{\type{25}{29}\bfseries\color{terra}0.2564}\par\smalltxt{Hard-task success: 0.168}}
+\puttxt{8.35}{3.68}{6.75}{\bartext{Read with epoch handover}\par\vspace{.13cm}{\type{25}{29}\bfseries\color{sea}0.3112}\par\smalltxt{Hard-task success: 0.737}}
+\draw[rulegray,->,line width=.9pt] (6.6,4.65)--(7.8,4.65);
+\tip{Paired contrast}{Mean efficiency gain at the reset: $+0.0547\pm0.0029$ (95\% half-width). A deployment time chosen independently of the event answers a different question.}\foot
+\end{canvas}\end{frame}
+\begin{frame}[plain]\begin{canvas}
+\heading{Deployment readout \ / \ 64 fresh paired seeds}{The safest readout depends on the metric}
+\puttxt{.82}{2.16}{14.2}{\bodytxt{At fee 0.85, score three readouts from the same SC-WNPG training trajectories.}}
+\foreach \x/\method/\stat/\tail in {2.85/Last actor/{42 / 64}/0.285,8.00/Handover/{45 / 64}/0.290,13.05/Tail average/{11 / 64}/0.301}{
+\centerat{\x}{3.52}{4.3}{\bartext{\method}}
+\centerat{\x}{4.55}{4.6}{{\type{22}{25}\bfseries\stat}}
+\centerat{\x}{5.27}{4.8}{\smalltxt{beat the large model}}
+\centerat{\x}{6.05}{4.93}{\smalltxt{Worst-decile mean: \tail}}}
+\segment{5.4}{3.11}{5.4}{6.47}\segment{10.60}{3.11}{10.60}{6.47}
+\tip{Uncertainty}{Paired mean handover gain: $+0.0011$ ($95\%$ interval $[-0.0007,0.0029]$). Tail averaging yields the best bottom-decile mean but fewer architecture wins.}\foot
+\end{canvas}\end{frame}
+\begin{frame}[plain]\begin{canvas}
+\heading{Model-based deployment \ / \ 64 separate paired seeds}{Re-planning can recover the oracle advantage}
+\puttxt{.82}{2.07}{14.41}{\bodytxt{At fee 0.85, use the same 8,000-task SC-WNPG history three ways. The re-planners fit the observed transitions and successes using known workflow support and prices.}}
+\foreach \x/\name/\r/\n in {2.80/Last actor/0.30793/45,8.02/Unpooled re-plan/0.31378/64,13.02/Pooled re-plan/0.31380/64}{
+\centerat{\x}{3.94}{4.57}{\bartext{\name}}
+\centerat{\x}{4.86}{4.58}{{\type{23}{26}\bfseries\r}}
+\centerat{\x}{5.85}{4.47}{\smalltxt{\n\ of 64 beat large}}}
+\segment{5.40}{3.43}{5.40}{6.21}\segment{10.60}{3.43}{10.60}{6.21}
+\tip{Paired gains}{Pooled minus raw: $+0.00587\pm0.00324$. Pooled minus unpooled: $+0.00002\pm0.00011$ (paired 95\% half-widths). At fee 0.90, all three lose in every seed.}\foot
+\end{canvas}\end{frame}
+\begin{frame}[plain]\begin{canvas}
+\heading{Interpretation}{What would have to be measured in deployment?}
+\foreach \y/\title/\desc in {2.40/{Expert complementarity}/{Estimate each expert's conditional gain after success or failure of a previous call.},4.02/{Progress information}/{Calibrate the signal visible to the router and measure the cost and quality of real transfers.},5.64/{Service and variability}/{Measure both overall and hard-task success, the available message quota, and variability across independently trained routers.}}{
+\fill[sea] (.84,\y+.09) circle (.077);\puttxt{1.18}{\y-.12}{4.60}{\bartext{\title}}\puttxt{5.72}{\y-.15}{9.09}{\bodytxt{\desc}}}
+\tip{Scope}{Exact bounds and thresholds describe this specified two-call simulator. Its prices are abstract cost units; the study includes no production latency or real-model executions.}\foot
+\end{canvas}\end{frame}
+\begin{frame}[plain]\begin{canvas}
+\fill[navy] (0,0) rectangle (16,9);
+\puttxt{.85}{.63}{14.5}{{\type{10}{12}\bfseries\color{aqua}Networked Model Collaboration}}
+\puttxt{.81}{1.55}{14.65}{{\type{23}{26}\bfseries\color{white}A network can afford a handoff\\before it can afford to match service.}}
+\puttxt{.86}{4.20}{6.76}{{\type{14}{17}\bfseries\color{aqua}Architectural potential}\par\vspace{.18cm}{\type{13}{16}\color{white}13.5 vs. 62.3 handoffs per 100 tasks to match efficiency vs. service at low price.}}
+\draw[aqua,line width=.5pt] (7.91,4.2)--(7.91,7.13);
+\puttxt{8.46}{4.20}{6.55}{{\type{14}{17}\bfseries\color{clay}Realized advantage}\par\vspace{.18cm}{\type{13}{16}\color{white}Near break-even, signal accuracy, the learned router and its deployment readout can decide the winner.}}
+\puttxt{.86}{8.28}{14.0}{{\type{8.2}{10}\color{aqua}SI252 Reinforcement Learning}}
+\end{canvas}\end{frame}
+\ifx\CourseContributions\empty\else
+\begin{frame}[plain]\begin{canvas}
+\heading{SI252 Reinforcement Learning}{Team contributions}
+\puttxt{.85}{2.35}{14.1}{\bodytxt{\CourseContributions}}\foot
+\end{canvas}\end{frame}
+\fi
+\end{document}

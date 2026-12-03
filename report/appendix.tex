@@ -1,0 +1,23 @@
+\appendix
+\section{\bi{Numerical details for replication}{供复核的数值细节}}
+\subsection{\bi{Sensitivity to compute prices}{模型调用费的敏感性}}
+\bi{The main price map holds compute costs fixed. Table~\ref{tab:unit-cost} shows the optimized crossover when the generalist's fee changes while its progress probabilities stay fixed. We recompute the generalist's best stopping and retry plan for every fee. On the weakest specialization in this table, making the large call $0.54$ instead of $0.72$ eliminates every nonnegative tariff at which the network strictly wins. At stronger specialization and an expensive generalist, the acceptable transfer fee can exceed the entire bill for a single small-model call. One cannot compare two hardware prices while freezing the expensive system's operating policy unless a frozen-policy comparison is intended.}
+{主价格图固定了各模型的计算费。表~\ref{tab:unit-cost} 保持大模型推进概率不变，却改变其调用费用，每档都为大模型重新选择最优停止和重试方案。对表中最弱的专业化程度，把大模型单次费从 $0.72$ 降至 $0.54$ 后，不存在网络能够严格胜出的非负通信单价。较强专业化加上较昂贵的大模型时，可接受的通信单价甚至可以超过一次小模型调用的全部费用。改变硬件定价后，比较系统也有调整策略的权利。}
+\begin{table}[htbp]\centering\small
+\caption{\bi{Continuous price at which the optimized network ties the optimized generalist. Small-call fee $0.45$, submission fee $1$.}{随价格优化的网络与单大模型打平时的连续通信单价。小模型调用费为 $0.45$，提交费为 $1$。}}\label{tab:unit-cost}
+\begin{tabular}{rrrrr}\toprule
+\bi{Large-call fee}{大模型调用费} & $z=.50$ & $z=.70$ & $z=.90$ & $z=1.00$\\\midrule
+\csname @@input\endcsname report/generated/cost_grid.tex \bottomrule\end{tabular}
+\end{table}
+
+\subsection{\bi{What the pilot selected}{调参结果如何产生}}
+\bi{Table~\ref{tab:pilot-grid} gives every cell of the original pilot, including the selected boundary. Runs use the default type mix at $z=.90,\lambda=.15$. Both algorithms favor the smallest bonus and largest effective policy coefficient in this nine-cell grid. We use the same choices in subsequent stress tests to measure transfer; the nominal coefficient has different interpretations for a softmax temperature and a cumulative KL update. A wider grid might change their ranking. All four seed outcomes per cell are in the archive.}
+{表~\ref{tab:pilot-grid} 给出初始 pilot 的全部网格值，包含最终选中的边界点。各组均在 $z=.90,\lambda=.15$ 和默认题型分布下运行。两种算法都选中九个组合中最小的置信补偿与最大的策略系数。后续压力测试保留这组参数以测量迁移；同一个数值分别用作软策略的有效逆温度和累积 KL 更新的步长，其含义不同。扩大网格可能改变排序。归档中保留了每个格点的四个种子结果。}
+\begin{table}[htbp]\centering\small
+\caption{\bi{Four-pilot-seed mean realized cumulative efficiency at 3,000 jobs. Selection is by the maximum in each algorithm's column.}{每个格点在 3,000 题后实测累计效率的四种子均值，各算法按其列最大值选参。}}\label{tab:pilot-grid}
+\begin{tabular}{rrrr}\toprule $\beta$&$\eta$& SC-WNPG & COLD\\\midrule
+\csname @@input\endcsname report/generated/pilot_grid.tex \bottomrule\end{tabular}\end{table}
+
+\subsection{\bi{Which computations are independent?}{各项验证的独立性}}
+\bi{The baseline DP represents states and action masks explicitly. Its independent policy-tree check instead uses scalar draft, verification and submission formulas and enumerates complete plans. The bandwidth LP chooses a distribution over type-specific trees. Its efficiency threshold is cross-checked by building a two-dimensional convex hull over joint policies; selected service constraints are also solved using a state-action occupancy LP. The finite-window implementation compresses one whole job into a single decision tree. The independent check keeps within-job state and updates the inventory at the physical switch. For online learning, a dense ridge implementation recomputes historical successor values and compares all feasible actions with the count implementation. The empirical-decoding audit tests the fit with a guarded interface and reconstructs numerical contrasts from the per-seed data. These checks use the same stated physical probabilities: they catch implementation inconsistencies, but cannot validate the simulator's fidelity to real models.}
+{基准动态规划显式表示状态和动作掩码；独立的决策树检查从起草、验证和提交的标量概率直接枚举完整方案。容量 LP 选择的是题型内各棵树的分布，其效率阈值还由联合策略的二维凸包复核，部分服务约束另外用状态动作占用 LP 解出。窗口实现将整道题压缩为一个条件计划，独立验证则保留题内状态，在实际动作交接时更新库存。在线学习的独立核对用稠密岭回归重新计算历史后继价值，并与计数实现比较全部可行动作。经验解码审计限制拟合器可调用的接口，并从逐种子数据重建配对差。所有检查都采用相同的物理概率设定，可以发现实现不一致，却不能替代对真实模型的外部验证。}

@@ -1,0 +1,159 @@
+\section{When can communication pay for itself?}
+\label{sec:theory}
+
+Fix the task mixture, the competence of each model, the transitions and any resource caps. Let $\Pi_N$ be the feasible policies of the small-model network. A single large model uses its own feasible policies on the same task mixture. For policy $\pi$, write $R_\pi$ for its expected success per arriving task, $C_\pi$ for expected compute cost and $B_\pi$ for expected communication units. The priced cost and efficiency are
+\begin{equation}
+ D_\pi(\lambda)=C_\pi+\lambda B_\pi,\qquad
+ \rho_\pi(\lambda)=R_\pi/D_\pi(\lambda),\qquad \lambda\geq0 .
+ \label{eq:priced-cost}
+\end{equation}
+We assume $R_\pi,B_\pi\geq0$ and $C_\pi\geq c_0>0$ on the feasible set. The price changes only the bill. A model may adapt its policy to the price. A cap on the number of messages can be enforced by recording the remaining allowance and masking unaffordable actions. Such a cap is fixed throughout a price sweep. Let $\rho_L>0$ be the best feasible large-model efficiency. A single model sends no inter-model messages, so $\rho_L$ is constant in $\lambda$.
+
+\paragraph{Proposition 1 (fixed-policy crossover).}
+If $B_\pi>0$, the network policy strictly beats the large model exactly when
+\begin{equation}
+ \lambda<\lambda_\pi^\times
+ =\frac{R_\pi/\rho_L-C_\pi}{B_\pi}.
+ \label{eq:fixed-crossing}
+\end{equation}
+If $B_\pi=0$, the strict comparison is $R_\pi>\rho_L C_\pi$ at every price. Indeed, multiplying the efficiency comparison by $D_\pi(\lambda)>0$ gives $R_\pi-\rho_L C_\pi>\lambda\rho_L B_\pi$. A nonpositive threshold leaves no strict win for $\lambda\geq0$. Equality gives a tie. The numerator is the compute-cost margin available to pay for all handoffs before the large model catches up.
+
+\paragraph{Proposition 2 (optimal crossover).}
+Define the oracle surplus against the large model by
+\begin{equation}
+ G(\lambda)=\max_{\pi\in\Pi_N}
+  \{R_\pi-\rho_L C_\pi-\lambda\rho_L B_\pi\}.
+ \label{eq:surplus}
+\end{equation}
+Its sign equals the sign of $\max_{\pi\in\Pi_N}\rho_\pi(\lambda)-\rho_L$. In a finite horizon with finite states and actions, impose any fixed linear quality or expected resource constraints on the occupancy measures. Then $G$ is continuous, nonincreasing, convex and piecewise affine. If any feasible zero-message policy strictly beats $\rho_L$, the network can win at every price. Otherwise consider the positive-message vertices of the feasible occupancy polytope. At nonnegative prices, a strict win occurs exactly below the largest threshold in \eqref{eq:fixed-crossing} over those vertices. If there are none, there is no strict win. A zero-message tie can persist beyond the last crossover.
+
+\emph{Proof.} For any policy the surplus equals $D_\pi(\lambda)(\rho_\pi(\lambda)-\rho_L)$. The feasible occupancy set is a compact polytope. Reward, compute and communication totals are linear in occupancy, so a vertex attains the maximum in \eqref{eq:surplus}. Maximizing finitely many affine functions with nonpositive slopes gives all four stated properties. The strict-win region is the union of the individual strict-win regions from Proposition~1. With quality constraints, a vertex of the constrained polytope may represent a randomized policy. The piecewise-affine claim concerns the surplus. The efficiency curve itself is an upper envelope of ratios. \hfill$\square$
+
+\subsection{How a price change alters the route}
+Assume for this subsection that the feasible set contains a policy with positive success. For each vertex $i$ of its occupancy polytope with $R_i>0$, define $a_i=C_i/R_i$ and $b_i=B_i/R_i$. The minimum spend per success is
+\begin{equation}
+ J(\lambda)=\frac{1}{\rho^\star(\lambda)}=\min_i (a_i+\lambda b_i).
+ \label{eq:reciprocal-envelope}
+\end{equation}
+To prove the formula, decompose a feasible occupancy into vertices with weights $\theta_i$. Its efficiency is the weighted average of the vertex efficiencies with weights $\theta_iD_i/(\sum_j\theta_j D_j)$. It is therefore sufficient to maximize over vertices and then take the reciprocal. Zero-success vertices cannot maximize when positive success is feasible. This representation gives a direct description of the price regimes. $J$ is nondecreasing, concave and piecewise linear. On any open interval with active vertex $i$,
+\begin{equation}
+ J'(\lambda)=B_i/R_i,\qquad
+ (\rho^\star)'(\lambda)=-\frac{R_iB_i}{(C_i+\lambda B_i)^2}.
+ \label{eq:local-slope}
+\end{equation}
+At a kink, the left derivative of $J$ is the largest slope of the tied lines and the right derivative is their smallest slope. Thus the optimal number of handoffs \emph{per expected success} weakly decreases as messages become more expensive. This follows by comparing the two affine lines at prices on each side of the kink. The result alone places no monotonicity requirement on the unnormalized handoff count $B_i$.
+
+Two profiles with different $b_i$ tie at $(a_j-a_i)/(b_i-b_j)$ when this value is nonnegative. Only ties on the lower envelope change the optimum. At $z=.9$, two consecutive active profiles $(R,C,B)$ are $(.830019596,1.87921,.895)$ and $(.565716956,1.59067,.2538)$. Their spend-per-success lines meet at $.869879$. The selective second profile remains efficient enough to beat the large model up to $.875003$ (strictly below the boundary). Hence the policy switch inside the network and the architectural crossover occur at different prices.
+
+\subsection{Why a common price coordinates different task types}
+For fixed $\lambda$, write $F(q)=\max_{\pi}(R_\pi-qD_\pi)$. Its unique zero is $q=\rho^\star=\max_\pi R_\pi/D_\pi$. Indeed, an optimal policy gives positive surplus for $q<\rho^\star$, and every feasible policy gives strictly negative surplus for $q>\rho^\star$. The slope bound $D_\pi\geq c_0$ also yields the oracle verification bound
+\begin{equation}
+ |q-\rho^\star|\leq |F(q)|/c_0 .
+ \label{eq:residual-cert}
+\end{equation}
+Here $F(q)$ must be the \emph{maximized} surplus. The residual of a policy evaluated at its own ratio is always zero and cannot certify optimality.
+
+When feasible decisions factor by observed task type $m$, with fixed arrival mass $p_m$, the maximization separates:
+\begin{equation}
+ F(q)=\sum_m p_m\max_{\pi_m}
+  \{R_m(\pi_m)-qD_m(\pi_m)\}.
+ \label{eq:commonprice}
+\end{equation}
+Every type faces the same opportunity cost $q$ per unit of expenditure. A two-type example shows what can go wrong with locally optimal ratios. Give both types equal arrival probability. Type~1 offers only $(R,D)=(0.9,1)$. Type~2 offers $(0.90,3)$ and $(0.12,0.5)$. A type-specific ratio selects the first option for type~2 since $0.30>0.24$, yielding global efficiency $1.80/4=0.45$. The second option yields $1.02/1.5=0.68$. A shared price of $0.68$ selects the second and achieves zero aggregate surplus. This is an illustration of the global objective, independent of the fitted learning curves. An extra cross-type resource constraint would add its own multiplier or a joint occupancy constraint.
+
+\subsection{Exact oracles and a quality floor}
+The affine subproblem uses ordinary backward induction when feasibility is enforced by state and action masks. For expected one-step signals $r,c,b$, transition kernel $P$ and zero terminal continuation, compute
+\begin{align}
+ V_{H+1}(s)&=0,\nonumber\\
+ V_h(s)&=\max_{a\in\mathcal A_h(s)}
+ \left[r_h(s,a)-q\{c_h(s,a)+\lambda b_h(s,a)\}
+ +\sum_{s'}P_h(s'\mid s,a)V_{h+1}(s')\right].
+ \label{eq:qbellman}
+\end{align}
+Task type and any remaining per-episode resource can be included in $s$. Terminal success or fixed launch cost can equivalently enter as a terminal value or constant initial offset. For the optimal policy at $q$, exact policy evaluation gives $R$ and $D$. Dinkelbach's update is $q\leftarrow R/D$. Starting from $q=0$, a positive residual strictly increases the ratio and all iterates are at most $\rho^\star$. With exact arithmetic, finite deterministic policies and consistent maximizer selection, the update reaches the root in finitely many iterations.
+
+\paragraph{Proposition 3 (statewise continuation index).}
+Let the first call have succeeded on a draft ($j=1$) with one call left. Write $s_{mj}$ for the submission success probability, $\Delta_m=s_{m2}-s_{m1}$, $p_i$ for the probability that the final call to expert $i$ advances the task, and $k=.45$ for its bill before communication. With the current internal price $q>0$, set
+\begin{equation}
+ U_{\rm keep}=p_{\rm keep}\Delta_m-qk,\qquad
+ U_{\rm send}=p_{\rm send}\Delta_m-q(k+\lambda).
+ \label{eq:continuation-advantages}
+\end{equation}
+A handoff is strictly preferable to every alternative exactly when
+\begin{equation}
+ U_{\rm send}>\max(0,U_{\rm keep})
+ \quad\Longleftrightarrow\quad
+ \lambda<\min\!\left\{\frac{p_{\rm send}\Delta_m}{q}-k,\,
+             \frac{(p_{\rm send}-p_{\rm keep})\Delta_m}{q}\right\}.
+ \label{eq:local-index}
+\end{equation}
+\emph{Proof.} Submitting immediately yields $s_{m1}-q$ after charging the unit submission cost. Calling and then submitting yields $s_{m1}+p_i\Delta_m-q(1+k+\lambda\mathbf 1_{\rm send})$. Subtracting the common immediate-submit value leaves the two increments in \eqref{eq:continuation-advantages}. Strict improvement must cover the incremental call and transfer expense relative to stopping, and the transfer premium relative to reuse. Equality permits either maximizing action. If $q=0$ one compares expected rewards directly. The same last-call calculation at $j=0$ uses $s_{m1}-s_{m0}$ and the draft-stage advancement probabilities. On a longer horizon, replace $p_i\Delta_m$ with the difference in expected optimal continuation values from the Bellman equation. \hfill$\square$
+
+At $z=.9$, $\lambda=.9$, the optimal efficiency is $q=.565716956/1.81909=.310989$. Suppose expert A produced a draft for an A-first task. The continuation probabilities for switching and staying are $.916$ and $.187$ and $\Delta_m=.45$. Equation~\eqref{eq:continuation-advantages} gives $(-.007635,-.055795)$ in the order (send, keep); submitting is optimal. After the same observed progress on a hard task, the probabilities are $.846$ and $.117$ but the success gain is $.81$. The increments become $(+.265425,-.045175)$, so a handoff is optimal. The corresponding local price thresholds at \emph{this} $q$ are $.875449$ and $1.753486$. Since $q=\rho^\star(\lambda)$ itself adjusts with the tariff, a local threshold evaluated at a fixed $q$ must not be read as the architectural threshold.
+
+\paragraph{Algorithm 1 (unconstrained oracle).}
+\begin{enumerate}[leftmargin=2em]
+\item Input the task mixture, kernel, signals, feasible masks and tariff. Start at $q=0$ and set residual tolerance $\varepsilon$.
+\item Solve \eqref{eq:qbellman} in reverse stage order, storing one maximizing action per state. Let $f$ be the initial value averaged over task arrivals.
+\item Propagate the policy's initial mass forward to obtain $R,C,B$. Return the policy and its metrics if $|f|\leq\varepsilon$. Otherwise set $q\leftarrow R/(C+\lambda B)$ and return to the preceding step.
+\end{enumerate}
+The certified root error is $\varepsilon/c_0$. Starting below the root, the returned policy's ratio is at least $q$ and at most the root, so the same error bound covers its optimality gap. In this workflow $c_0=1$ and the stopping tolerance is $10^{-12}$. Let $n$ count admissible type--stage--state--action entries, $v$ count type--stage--state entries, and $e$ count nonzero successor edges. With adjacency lists, one backward pass and one forward evaluation take $O(n+e)$ time and $O(v)$ working memory in addition to the input (including the saved action per state). $I$ Dinkelbach iterations cost $O(I(n+e))$. The supplied small implementation keeps a dense transition table, so its storage and contraction time per pass are bounded by $O(n_{\rm full}S)$, where $n_{\rm full}$ counts all padded action entries and $S$ is the represented state count per type.
+
+Write $x_h(s,a)$ for unconditional episode occupancy, with type incorporated into $s$. Its flow constraints $Ax=u$ are $\sum_a x_1(s,a)=u_1(s)$ and $\sum_a x_{h+1}(s,a)=\sum_{s',a'}P_h(s\mid s',a')x_h(s',a')$ for subsequent stages. Only allowed actions have variables. Expected totals are dot products with the signal vectors. A terminal success payment may be attached to the action that ends the episode. For hard tasks of total arrival mass $p_{\rm hard}>0$, set $r^{\rm hard}$ equal to the success signal on hard tasks and zero otherwise. The conditional hard-task success floor $\alpha$ is the linear condition $(r^{\rm hard})^\top x\geq p_{\rm hard}\alpha$.
+
+For a quality-constrained efficiency oracle, let $d=c+\lambda b$, $t=1/(d^\top x)$ and $y=tx$. The Charnes--Cooper transformation gives
+\begin{equation}
+ \max_{y,t\geq0} r^\top y\quad
+ \text{subject to } Ay=tu,\quad d^\top y=1,\quad
+ (r^{\rm hard})^\top y\geq p_{\rm hard}\alpha t .
+ \label{eq:quality-lp}
+\end{equation}
+For minimum expected spending at matched quality, minimize $d^\top x$ under the original flows and quality floors. An overall success requirement $r^\top x\geq\alpha_{\rm all}$ can be imposed in the same way. \emph{Proof of equivalence.} Scaling a feasible $x$ gives the displayed constraints and objective $r^\top x/(d^\top x)$. Conversely, if $t=0$, the homogeneous finite-horizon flows and nonnegativity force $y=0$, contradicting $d^\top y=1$. Thus $x=y/t$ recovers the original occupancy. On visited states normalize the action occupancies to recover a randomized Markov policy. An infeasible floor means that the architecture cannot meet the stated quality in the simulator. \hfill$\square$
+
+\paragraph{Independent verification with one quality floor.}
+In this workflow only the hard type has a conditional quality floor. Enumerate complete deterministic policy trees of each type. Any randomized policy is outcome-equivalent to a mixture of trees by sampling its action choices for every possible decision history before the episode. For easy types the feasible mixing weights form a simplex. For the hard type they form a simplex cut by one linear inequality. At a vertex with $k$ positive weights, these weights must be uniquely determined by their sum and, if active, the quality equality, so $k\leq2$. A two-tree vertex mixes hard-task trees with success $u<\alpha<v$, putting weight $(\alpha-u)/(v-u)$ on the higher-success tree. The product of these feasible sets has vertices that choose a single tree for each easy type and at most two for the hard type. The cost objective is linear. The ratio optimum also has a vertex maximizer by the zero-surplus argument. Thus direct enumeration of these pure choices and two-tree mixtures independently verifies both quality oracles.
+
+For the joint overall-and-hard comparison, introduce one simplex of policy-tree weights for each of the $M$ observed task types and both quality rows. If $k_m$ trees of type $m$ have positive mass at a vertex, then $\sum_m k_m\leq M+2$. Indeed, the $M$ type-mass equalities and at most two active quality constraints give at most $M+2$ independent equations. Any additional positive coordinate permits a two-sided null-space perturbation, contradicting extremality. The minimum-cost optimum can therefore be realized with at most two additional trees beyond one per type. Both service constraints still have to be satisfied.
+
+\subsection{The marginal value of hard-task service}
+Write $h=r^{\rm hard}$ and $p=p_{\rm hard}$. The physical service ceiling is $\bar\alpha=\max_{Ax=u,\,x\geq0} h^\top x/p$. Therefore a single lower floor is feasible exactly when $\alpha\leq\bar\alpha$. With additional service requirements, ceiling feasibility must be checked jointly.
+
+\paragraph{Proposition 4 (shadow price and strong duality).}
+For a feasible floor and trial price $q$, let $F_\alpha(q)$ maximize $(r-qd)^\top x$ over feasible occupancies with $h^\top x\geq p\alpha$. An equivalent finite linear program is
+\begin{equation}
+ F_\alpha(q)=\min_{V,\,\mu\geq0}
+ \bigl[u^\top V-\mu p\alpha\bigr]
+ \quad\text{subject to}\quad A^\top V\geq r-qd+\mu h ,
+ \label{eq:floor-dual}
+\end{equation}
+where $V$ is unrestricted. At the optimal efficiency $q_\alpha^\star$ the common primal and dual value is zero. The multiplier $\mu$ values an additional unit of success on the hard type in the affine reward units. Complementary slackness gives $\mu(h^\top x-p\alpha)=0$. On a smooth segment with a uniquely identified marginal multiplier and spend $D_\alpha$, the derivative of optimal efficiency is
+\begin{equation}
+ \frac{\mathrm d q_\alpha^\star}{\mathrm d\alpha}
+ =-\frac{p\mu}{D_\alpha}.
+ \label{eq:shadow}
+\end{equation}
+
+\emph{Proof.} Add $\mu(h^\top x-p\alpha)$ to the maximization objective. It is nonnegative for a feasible primal point. If the Bellman inequalities in \eqref{eq:floor-dual} hold, the resulting expression is bounded above by $u^\top V-\mu p\alpha$ since $Ax=u$. This gives weak duality. The primal is a feasible bounded finite LP, so strong LP duality gives equality and attainment, including at an attainable ceiling. The ratio zero follows as in \eqref{eq:residual-cert}. For fixed $q$ the dual envelope has slope $-p\mu$ in $\alpha$. For fixed $\alpha$ the primal envelope has slope $-D_\alpha$ in $q$. Differentiate $F_\alpha(q_\alpha^\star)=0$ on a smooth active segment to obtain \eqref{eq:shadow}. At a change of active face, the primal and dual LPs continue to apply, with one-sided sensitivities in place of a unique derivative. \hfill$\square$
+
+\paragraph{A quality crossover computed from a single randomization.}
+At $z=.9$ and $\lambda=.9$, the large generalist's unconstrained hard success is $a=.629804$. It calls again after a successful hard draft but submits after a failed first call. Let $w$ be the probability of also retrying the failed branch. The failure branch has mass $.22$ conditional on a hard arrival. The retry costs $.72$ and raises expected submission success there by $.78(.17-.02)=.117$. Thus its hard success becomes $a+.02574w$ and its unconditional spend grows by $.30(.22)(.72)w=.04752w$. For $a\leq\alpha\leq a+.02574$, choose $w=(\alpha-a)/.02574$, which gives
+\begin{equation}
+ q_L(\alpha)=\frac{.7466389+.30(\alpha-a)}
+ {2.39248+(.04752/.02574)(\alpha-a)} .
+ \label{eq:quality-closed-form}
+\end{equation}
+
+To verify optimality, set $q=q_L(\alpha)$ and $\mu=q(.72)/.117-1$, which is nonnegative throughout the interval. In the hard branch with a failed draft, the new value of retrying is $(1+\mu).117-q(.72)=0$ relative to submitting. After a successful hard draft, retrying has positive value because $.78(.98-.17)>.117$. The initial hard call has strictly positive value by its option to continue after progress. On the easy types both second calls improve the surplus since the smaller of their two reward gains is $.83(.45)>q(.72)$. Their initial call is also profitable. Thus the candidate optimizes the tilted Bellman equations in \eqref{eq:floor-dual}. Its floor is met at equality and its total net value at price $q$ is zero, certifying the displayed ratio.
+
+At $\alpha=.64$, $w=.396115$, $q_L=.310910$, $\mu=.913291$ and \eqref{eq:shadow} gives $\mathrm d q_L/\mathrm d\alpha=-.113626$. A one-percentage-point increase in hard success locally costs about $.00114$ successes per unit of spend in maximum efficiency. The network's unconstrained hard success is $.726630$, above this whole interval, so its ratio stays at $.310989$. Equating it to \eqref{eq:quality-closed-form} gives $\alpha=.639303$ as the crossover. This reversal concerns a hard-type service constraint alone. Matching both mean and hard-type quality is a separate comparison reported in the experiments.
+
+\paragraph{Algorithm 2 (quality-constrained planning and verification).}
+\begin{enumerate}[leftmargin=2em]
+\item Enumerate all admissible state--action flows, write $Ax=u$, and form $r,h,d$. Compute the hard success ceiling or, for multiple floors, test their joint linear feasibility.
+\item For feasible floors, solve \eqref{eq:quality-lp} for efficiency or minimize $d^\top x$ for a minimum-cost target. In the transformed problem recover $x=y/t$.
+\item At each visited state divide its action flows by their sum. Choose any legal action at a zero-mass state. Evaluate the resulting policy independently by forward recursion and check each floor and the objective. The quality sweeps additionally enumerate the independent policy-tree solutions described above.
+\item For a numerical optimality certificate, any primal-feasible policy gives a lower bound on the optimal ratio. Any $q$ for which dual-feasible $(V,\mu)$ gives $u^\top V-\mu p\alpha\leq0$ is an upper bound by \eqref{eq:floor-dual}. If their difference is at most $\varepsilon$, the ratio gap is at most $\varepsilon$. Exact feasibility and a zero gap certify an exact solution.
+\end{enumerate}
+A single-floor transformed LP has $n+1$ nonnegative variables, $v+1$ equalities and one quality inequality. Sparse matrix assembly uses $O(n+e+v)$ storage, whereas the experiment builds dense arrays with $O(vn)$ entries. A reference dense primal--dual interior-point implementation can factor a Newton system in $O((n+v)^3)$ arithmetic operations and $O((n+v)^2)$ storage per iteration. Iteration counts and realized costs depend on the LP solver, scaling and requested precision. The implementation uses SciPy's HiGHS solver; the bound describes the size of a generic dense solve.
+
+These are oracle comparisons for the specified simulator. They give interpretable baselines for the empirical learner. A finite-sample guarantee for an adapted online update requires additional analysis of that update and of its actual feedback.

@@ -1,0 +1,75 @@
+\section{An epoch handover policy for deployment}
+\label{sec:readout}
+
+The determinant reset serves a statistical purpose: during an epoch the contracted features remain fixed. It also has an operational consequence. A router deployed on the first visit of a new epoch would use an almost untrained actor, even after thousands of useful earlier interactions. In the earlier 16-seed, tariff-$0.85$ diagnostic, the two lowest final SC efficiencies were $0.2597$ and $0.2791$. Their hard-task actors had taken only 1 and 19 updates since the latest reset. This observation motivated a deployment policy that retains a previous actor during the handover to a new one. Those seeds are excluded from the following evaluation.
+
+\subsection{Design and executable rule}
+For each type $m$, let $N_m$ denote completed training visits, $n_m$ completed updates since the latest type-specific statistical boundary, $\pi_m^{\rm cur}$ the current deployable policy and $\pi_m^{\rm old}$ the last behavior policy actually used for that type before its latest boundary. Define
+\begin{equation}
+ a_m=\min\!\left\{1,\frac{n_m}{\lceil\sqrt{\max(1,N_m)}\rceil}\right\}.
+ \label{eq:handover-weight}
+\end{equation}
+When there is no archive take $a_m=1$. The square-root ramp has two purposes. A late reset gets more than a fixed number of recovery updates; the fraction of a long local history required for recovery tends to zero. The exponent and all other deployment choices were fixed before the fresh-seed comparison.
+
+\paragraph{Algorithm: epoch handover readout (EHR).}
+\begin{enumerate}
+\item Initialize each type's visit and age counters to zero. Keep its most recent behavior policy and an initially empty archive.
+\item On a training visit of type $m$, test the usual determinant boundary before planning. On a boundary, archive the last policy used by $m$ and set $n_m=0$. Retain the base algorithm's complete training decision, update and queue feedback. Store the policy actually used and increment $N_m,n_m$.
+\item For deployment, resolve any pending boundary as on the next visit. Its new actor has age zero and its archive is the last behavior policy. On observing type $m$, draw one Bernoulli variable with mean $a_m$. Use $\pi_m^{\rm cur}$ for success and $\pi_m^{\rm old}$ otherwise, holding this choice for the full task.
+\end{enumerate}
+The router needs a counter, its last behavior policy and one archived policy per type in addition to its existing actor. It consumes no validation episodes and consults no transition model or reference efficiency. The finite implementation stores action probabilities; a parameterized actor would also need its frozen feature map or equivalent executable snapshot. Drawing once per episode matters: the first action can affect progress and the second decision, so mixing logits or action probabilities independently at each state generally changes the occupancy mixture. EHR is stationary across deployment tasks while the snapshots are held fixed.
+
+\subsection{What can be guaranteed on a frozen training history?}
+\paragraph{Exact criterion.}
+Let $R_m^u,D_m^u$ and $R_m^v,D_m^v$ denote conditional success and priced cost under the current and archived policies. Let $\rho_u=\sum_m p_m R_m^u/\sum_m p_m D_m^u$. Conditioning on the type and episode-level coin yields
+\begin{align}
+ D_{\rm EHR}(\rho_{\rm EHR}-\rho_u)
+ &=\sum_m p_m(1-a_m)\left[(R_m^v-R_m^u)-\rho_u(D_m^v-D_m^u)\right].\label{eq:handover-surplus}
+\end{align}
+\emph{Proof.} Conditional expectations mix linearly with weights $a_m,1-a_m$. Subtract $R_u-\rho_uD_u=0$ from $R_{\rm EHR}-\rho_uD_{\rm EHR}$ and collect terms. Positivity of $D_{\rm EHR}$ gives the sign criterion. \hfill$\square$
+
+At the instant of a reset, a useful mature policy can offset a poor uniform policy. An outdated archive that costs more without a sufficient success gain makes the corresponding summand negative. The rule does not observe these summands at deployment. They are calculated only for mathematical analysis and exact evaluation. Each path still obeys the simulator's compute and message caps because each component is a feasible policy.
+
+\paragraph{Localization bound.}
+Fix any training history through $K$ jobs. Consider evaluating each deployment rule immediately before the actually arriving type at each visit, always using that same learner history. For type $m$ let $E_m$ be its number of noninitial determinant resets and let $N_m$ now denote its final visit count. Put
+\[
+ L_m=\lceil\sqrt{\max(1,N_m)}\rceil,\qquad G_K=\sum_m E_mL_m.
+\]
+At most $G_K$ such evaluations can use a nonzero archive weight. Indeed a reset affects only ages $0,1,\dots,L_m-1$ before the warm-up finishes or another reset occurs. For one-hot ridge features of dimension $d_{mh}$ at stage $h$, each reset multiplies the product of the $H$ stage determinants by at least two relative to the previous boundary. Each diagonal entry at the end is at most $1+N_m$, so
+\[
+ E_m\le \sum_{h=1}^{H} d_{mh}\log_2(1+N_m).
+\]
+This bound uses exact arithmetic; the implementation tests log determinants with a $10^{-12}$ roundoff tolerance.
+
+Write $\bar\rho$ for the ratio of sums of the one-episode conditional expected rewards and costs over these history/type evaluations. If reward lies in $[0,1]$ and each episode cost in $[C_0,C_1]$, then
+\begin{equation}
+ |\bar\rho_{\rm EHR}-\bar\rho_u|
+ \le \frac{G_K}{K}\left(\frac{1}{C_0}+\frac{C_1-C_0}{C_0^2}\right).
+ \label{eq:handover-localization}
+\end{equation}
+To see this, the two conditional reward sums can differ by at most $G_K$ and the cost sums by at most $(C_1-C_0)G_K$. Expand the difference of the ratios, using $KC_0$ as the denominator lower bound and $K$ as the reward-sum upper bound. With a fixed number of types and finite dimensions this upper bound tends to zero at order $\log(K)/\sqrt K$. It controls how often archived decisions can disturb the base policy on a common history. It does not compare learners retrained on the readout's actions, or guarantee improvement at a particular stopping time.
+
+\subsection{Fresh-seed comparison at an ordinary deployment time}
+We froze (\ref{eq:handover-weight}) and the comparison in \texttt{READOUT\_PROTOCOL.md}. The five settings below use 64 fresh paired seeds 24001--24064 per setting and algorithm, a total of 640 training histories. Baselines and EHR share the exact same sampled history within each learner. All train for $K=8{,}000$ tasks with the previously chosen parameters. The additional control, Tail8, draws uniformly from eight deployment policies at equally spaced rounded checkpoints from 6,000 to 8,000. We average their full-task reward and cost occupancies. COLD receives both readouts too, with shadow determinant epochs used only for archiving. Final scores use the known simulator solely for evaluation. The prespecified primary endpoint is the within-seed SC-WNPG efficiency change at $(0.9,0.85,p_{\rm hard}=0.30)$. Two-sided paired $t_{63}$ intervals describe training-seed variability. The remaining regimes, seed win counts and empirical lower tails are descriptive.
+
+\begin{table}[htbp]\centering\small
+\caption{SC-WNPG deployment efficiency. The last column gives the paired EHR minus last difference and its 95\% interval half-width. Each row uses 64 training seeds.}
+\begin{tabular}{lrrrr}\toprule
+$(\text{specialization},\lambda,p_{\rm hard})$&Last&EHR&Tail8&Paired change\\\midrule
+$(.9,.15,.30)$ & .40994 & .41201 & .41072 & $+.00207\pm.00242$\\
+$(.9,.85,.30)$ & .30889 & .31000 & .30849 & $+.00111\pm.00178$\\
+$(.9,.90,.30)$ & .30532 & .30762 & .30470 & $+.00229\pm.00405$\\
+$(.9,.15,.05)$ & .42442 & .42607 & .42457 & $+.00165\pm.00281$\\
+$(.5,.65,.50)$ & .25483 & .25588 & .25397 & $+.00105\pm.00139$\\\bottomrule
+\end{tabular}
+\end{table}
+At tariff $0.85$ the primary difference was $+.00111$ (95\% interval $[-.00067,.00289]$), leaving the mean improvement unresolved. Among the 64 pairs EHR improved 18, harmed 5 and tied 41 to tolerance $10^{-10}$. Respectively 42, 45 and 11 of 64 last, EHR and Tail8 policies exceeded the single-large oracle of $0.31208$. A majority can win while the mean remains below the benchmark. The mean of the seven lowest efficiencies was $.28466$, $.29047$ and $.30141$ respectively. Tail8 provided the largest improvement in this particular tail statistic while sacrificing many near-threshold wins. Under the cheap balanced setting EHR's corresponding lower-tail mean was $.41049$ versus $.39207$ for the raw actor. In the pricing-conflict setting the mean hard-task success fell from $.47549$ to $.47318$ under EHR. At tariff $.90$ none of the three SC readouts exceeded the large oracle. The fixed-time evidence supports a trade-off across deployment criteria.
+
+COLD's raw and handover mean efficiencies at $.85$ were $.31129$ and $.31119$; paired change $-.00009\pm.00012$. A shadow epoch does not reinitialize COLD's planner. The controlled comparison tests whether archiving any old policy is enough to produce the SC pattern.
+
+\paperfigure{readout.pdf}{Paired deployment-efficiency changes at fixed round 8,000 in five settings (64 fresh seeds per setting, left), and the raw versus handover policy at the first late hard-type reset at tariff $0.85$ (32 further fresh seeds, right).}{0.97}
+
+\subsection{A separate mechanism test at a natural reset}
+Because many fixed-time pairs coincide, we defined a second diagnostic after the primary comparison. We fixed the $.85$ balanced setting, retained the parameters, and reserved a new block of 32 seeds (32001--32032). For each learner we evaluated the first newly triggered hard-type determinant boundary between completed tasks 6,000 and 8,000. All 32 histories of each algorithm had such an event. The evaluation time depends only on the count matrices. In addition to EHR, the hard-only control replaces just the hard-type actor and deploys the current policies for the other two types.
+
+For SC-WNPG the mean event time was task 6,318. At a reset the hard-type actor is uniform, with exact conditional success $.16826$. EHR recovered $.73746$ (paired gain $+.56921\pm.00346$). Global efficiency rose from $.25644$ to $.31117$ (gain $+.05473\pm.00286$). Hard-only handover already reached $.30956$ (gain $+.05312\pm.00148$), locating most of the global change in the resetting type. COLD's shadow events occurred at mean task 6,489, with global efficiency $.30998$ for the current policy and $.30854$ for EHR (paired change $-.00144\pm.00240$). Method-dependent event times preclude a direct paired comparison between algorithms at the event. A fresh hard-task reset creates a reproducible loss that one stored actor can mitigate; the typical fixed-time effect is much smaller and its primary interval includes zero. In implementation checks, adding the observer preserved the unmodified training arrays and raw deployment scores, and conditional moments matched an independent forward-occupancy calculation.

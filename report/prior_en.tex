@@ -1,0 +1,25 @@
+\section{Prior work and experimental evidence}
+\label{sec:prior}
+\paragraph{The group baseline.}
+COLD addresses an unknown mixture of task types. Each arriving task is an $H$-stage MDP. Across tasks the objective is the ratio of expected totals, $R(\pi)/C(\pi)$, so an expensive task contributes more to the denominator than a cheap one. A shared virtual queue prices cost. Within each task COLD estimates an optimistic reward value and a lower cost value by least-squares value iteration, applies a softmax to the price-adjusted scores, and feeds the predicted values back to the controller. In the supplied COLD manuscript (Sec.~6, Fig.~1), the synthetic benchmark used four types, $20$ states, $10$ actions, $d=6$, $H=5$ and $15{,}000$ tasks. COLD led RM$^2$VI and a per-step reward/cost LSVI baseline on cumulative efficiency. It also led both on three reward definitions in an empirical recommendation MDP built from KuaiRand logs ($5{,}000$ tasks, $H=5$). These results concern resource allocation and recommendation.
+\paragraph{From COLD to SC-WNPG.}
+The supplied theory report (\texttt{main.pdf}, Secs.~3--5) first constructs a valid optimistic finite-state transition model with a denominator-weighted natural policy gradient and per-state policy parameters. Stage~2 replaces that model with regression on successor values. Its common controller observes the realized episode totals $(R_k,C_k)$, determines the cost price $q_k$ from the queue at the start of a task, and uses a predictable weight $w_k$ from the previous auxiliary denominator. With a fixed horizon, minimizing the normalized loss proportional to $w_k(r_{\max}-r+q_kc)$ is equivalent to maximizing the weighted net return. At a determinant-doubling boundary the learner freezes the statistical width defining its contracted features and resets that type's actor. Within each epoch it accumulates one KL policy update per visit, with $d+2$ effective coefficients per type and stage. This update is an exact natural gradient for a frozen surrogate. Theorem~4.11 gives expected ratio regret of order $\widetilde O(\sqrt K)$ for fixed problem dimensions, without explicit dependence on the number of states. Assumptions include i.i.d. contexts, fixed $H$, positive per-step costs, exact linear reward, cost and transitions, a bounded transition operator, and the prescribed hyperparameters. The virtual queue controls the ratio objective. A hard communication cap requires a separate feasibility rule. The follow-on difference-replay method periodically recalibrates a sampled matrix update, reducing historical evaluations from quadratic to $\widetilde O(K^{3/2})$ at fixed dimensions (Sec.~5.7). The later experimental report evaluated exact replay.
+\paragraph{Two evaluation protocols.}
+Table~\ref{tab:prior_evidence} reports results from the supplied studies. The preview tuned on a single pilot instance and evaluated its headline AgentFlow comparison on one test instance with ten random seeds. Report~1 used two disjoint pilot instances per family, equal initial $3\times3$ tuning grids with a common extension rule, and frozen test settings. Its test aggregates first average seeds within each instance. Across six AgentFlow instances, SC-WNPG improved both cumulative efficiency and final-policy quality relative to COLD. On COLD-syn and COLD-XL, COLD retained a small mean cumulative lead. Table~8 of Report~1 supplies a further qualification on the main AgentFlow instance: disabling the price increased the gap by $28.8$ percentage points, separate prices per task type increased it by $3.5$ points, and replacing the queue by the realized running ratio reduced it by $3.5$ points. The choice of what to measure changes which controller appears preferable.
+\begin{table}[htbp]
+\centering\small
+\caption{Results quoted from prior simulations. In the last three rows the gap is $100(1-\widehat\rho/\rho^\star)$ for the realized cumulative ratio $\widehat\rho$. Last-policy values use exact evaluation.}
+\label{tab:prior_evidence}
+\begin{tabular}{llrr}
+\hline
+Source and environment & Metric & SC-WNPG & COLD \\
+\hline
+Preview, Tab.~1: AgentFlow & Cumulative ratio $\uparrow$ & 0.424 & 0.383 \\
+Preview, Tab.~1: AgentFlow & Last policy (\% of $\rho^\star$) $\uparrow$ & 92.9 & 80.3 \\
+Report~1, Tab.~4: AgentFlow (6) & Gap (\%) $\downarrow$ & 18.20 & 23.43 \\
+Report~1, Tab.~4: COLD-syn (20) & Gap (\%) $\downarrow$ & 0.87 & 0.72 \\
+Report~1, Tab.~4: COLD-XL (4) & Gap (\%) $\downarrow$ & 6.80 & 5.99 \\
+\hline
+\end{tabular}
+\end{table}
+The prior AgentFlow environment simulates model-routing choices with an exact linear MDP. Its oracle is the best policy for those simulated options. The course study introduces an explicit single-large-model comparator and counts communication between small models, enabling a separate test of when collaboration pays.
